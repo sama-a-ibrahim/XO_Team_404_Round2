@@ -47,6 +47,12 @@ void play_sus() {
 
 
 int main() {
+
+
+    cout << "PROGRAM STARTED!" << endl;
+
+
+    
     while (true) {
         cout << "\n*************************\n"
             << "Welcome to the Board Games Menu!\n"
