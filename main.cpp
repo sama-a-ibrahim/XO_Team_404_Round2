@@ -5,6 +5,7 @@
 #include "BoardGame_Framework.h"
 #include "SUS_Game.h"
 #include "Numerical_ttt.h"
+#include "Numerical_UI.h"
 #include "Memory_ttt.h"
 #include "Memory_ttt_UI.h"
 
@@ -47,23 +48,24 @@ void play_sus() {
                         "): " + std::to_string(board->get_p2_score()));
 }
 
+void play_numerical_tic_tac_toe() {
+    auto ui = std::make_shared<numerical_ttt::NumericalConsoleUI>();
+    auto board = std::make_shared<numerical_ttt::NumericalBoard>();
+    auto players = ui->setup_players();
+    bgf::GameEngine<int> game(board, players, ui);
+    game.run();
+}
 
 void play_memory() {
     auto ui = std::make_shared<MemoryConsoleUI>();
     auto board = std::make_shared<MemoryBoard>();
     auto players = ui->setup_players();
-
     bgf::GameEngine<char> game(board, players, ui);
     game.run();
 }
 
 
 int main() {
-
-
-    cout << "PROGRAM STARTED!" << endl;
-
-
     
     while (true) {
         cout << "\n*************************\n"
@@ -73,7 +75,7 @@ int main() {
             << "2. Four in a Row\n"
             << "3. 5x5 Tic-Tac-Toe\n"
             << "4. Word Tic-Tac-Toe\n"
-            << "5. Misère Tic-Tac-Toe\n"
+            << "5. Misere Tic-Tac-Toe\n"
             << "6. Diamond Tic-Tac-Toe\n"
             << "7. 4x4 Tic-Tac-Toe\n"
             << "8. Pyramid Tic-Tac-Toe\n"
@@ -102,15 +104,18 @@ int main() {
                 } 
                 while (ask_play_again());
                 break;
-            /*case 9:
+            case 9:
                 do {
                     play_numerical_tic_tac_toe();
                 } 
                     while (ask_play_again());
-                break;*/
+                break;
 
             case 11:
-                play_memory();
+                do {
+                    play_memory();
+                }
+                while (ask_play_again());
                 break;
             default:
                 cout << "Invalid choice.\n";
