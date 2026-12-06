@@ -80,21 +80,4 @@ namespace numerical_ttt {
         }
         return Move<int>(x, y, number);
     }
-
-    /*void NumericalConsoleUI::display_board_matrix(const std::vector<std::vector<int>>& matrix) const {
-        std::cout << "\n    0 1 2\n";
-        int row_index = 0;
-        for (const auto& row : matrix) {
-            std::cout << row_index++ << " | ";
-            for (const auto& cell : row) {
-                if (cell == 0) {
-                    std::cout << ". ";
-                } else {
-                    std::cout << cell << " ";
-                }
-            }
-            std::cout << "\n";
-        }
-        std::cout << "\n";
-    }*/
 }

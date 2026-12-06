@@ -17,8 +17,6 @@ namespace numerical_ttt {
 
         std::array<std::shared_ptr<Player<int>>, 2> setup_players() override;
         std::optional<Move<int>> get_human_move(const Player<int>& player) override;
-        //void display_board_matrix(const std::vector<std::vector<int>>& matrix) const override;
-
     };
 
 }
