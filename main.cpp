@@ -5,6 +5,8 @@
 #include "BoardGame_Framework.h"
 #include "SUS_Game.h"
 #include "Numerical_ttt.h"
+#include "Memory_ttt.h"
+#include "Memory_ttt_UI.h"
 
 
 using namespace std;
@@ -43,6 +45,16 @@ void play_sus() {
                         "): " + std::to_string(board->get_p1_score()) +
                         " | Player 2 (" + std::string(1, board->get_p2_letter()) +
                         "): " + std::to_string(board->get_p2_score()));
+}
+
+
+void play_memory() {
+    auto ui = std::make_shared<MemoryConsoleUI>();
+    auto board = std::make_shared<MemoryBoard>();
+    auto players = ui->setup_players();
+
+    bgf::GameEngine<char> game(board, players, ui);
+    game.run();
 }
 
 
@@ -96,6 +108,10 @@ int main() {
                 } 
                     while (ask_play_again());
                 break;*/
+
+            case 11:
+                play_memory();
+                break;
             default:
                 cout << "Invalid choice.\n";
                 break;
