@@ -3,8 +3,6 @@
 #include "BoardGame_Framework.h"
 #include <array>
 #include <memory>
-#include <optional>
-#include <string>
 #include <vector>
 
 namespace numerical_ttt {
@@ -13,12 +11,9 @@ namespace numerical_ttt {
     private:
         static constexpr int BLANK = 0;
         std::array<bool, 10> used_numbers{};
-        int last_move_x = -1;
-        int last_move_y = -1;
-        int last_player_id = 0;
 
         bool is_valid_number_for_turn(int num, int move_num) const;
-        bool has_line_sum_15(int x, int y) const;
+        bool has_line_sum_15() const;
 
     public:
         NumericalBoard();
@@ -32,12 +27,6 @@ namespace numerical_ttt {
         bool is_draw(const bgf::Player<int>& player) const override;
         std::vector<bgf::Move<int>> get_valid_moves(int symbol) const override;
         std::unique_ptr<bgf::Board<int>> clone() const override;
-    };
-
-    class NumericalRandomPlayer : public bgf::Player<int> {
-    public:
-        NumericalRandomPlayer(std::string name, int symbol);
-        std::optional<bgf::Move<int>> choose_move() override;
     };
 
 }
