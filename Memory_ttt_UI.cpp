@@ -1,11 +1,27 @@
 #include"Memory_ttt_UI.h"
 #include"Memory_ttt_AI.h"
+#include<cctype>
 using namespace bgf;
 
 MemoryConsoleUI :: MemoryConsoleUI() : ConsoleUI<char> (5) {} //cell width
 std::array<std::shared_ptr<Player<char>>, 2> MemoryConsoleUI::setup_players() {
     std:: array<std::shared_ptr<Player<char>> , 2> players ; //players array اللي هنعملها return
-    const char symbols[2] = {'X' , 'O'}; //symbol for each player
+
+     char symbols[2]; //symbol for each player
+     std:: cout<< "Player 1 please choose a symbol (X or O): ";
+     char choice;
+     while (!(std::cin>> choice)|| (std:: toupper(static_cast<unsigned char>(choice)) != 'X' &&
+      std:: toupper(static_cast<unsigned char>(choice)) != 'O')) {
+        std:: cin.clear();
+        std:: cin.ignore(std:: numeric_limits<std:: streamsize> :: max() , '\n');
+        std:: cout<< "Invalid choice please choose (X or O) : ";
+      }
+
+      symbols[0] = static_cast<char> (std::toupper( static_cast<unsigned char>(choice) ));
+      symbols[1] = (symbols[0] == 'X') ? 'O' : 'X';
+
+
+
     for(int i=0 ; i<2 ; ++i) // loop once i=0 for the first player, i=1 for the 2nd player
     {
         std::string label = "Player " + std::to_string(i + 1) + " (" + symbols[i] + ")"; //if i=0 then player1 (x)and change it to string

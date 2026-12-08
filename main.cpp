@@ -22,6 +22,7 @@ bool ask_play_again() {
             cout << "Invalid input. Please enter 'yes' or 'no'.\n";
             continue;
         }
+        cin.ignore(numeric_limits<streamsize>::max(), '\n');   
         response = static_cast<char>(tolower(static_cast<unsigned char>(response)));
         if (response == 'y') {
             return true;
