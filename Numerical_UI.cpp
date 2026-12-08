@@ -1,4 +1,5 @@
 #include "Numerical_UI.h"
+#include "Numerical_AI.h"
 #include <iostream>
 #include <string>
 #include <limits>
@@ -23,7 +24,7 @@ namespace numerical_ttt {
             } else if (type == PlayerType::RANDOM) {
                 players[i] = std::make_shared<RandomPlayer<int>>(name, symbol);
             } else if (type == PlayerType::AI) {
-                players[i] = std::make_shared<RandomPlayer<int>>(name, symbol);
+                players[i] = std::make_shared<NumericalAIPlayer>(name, symbol);
             }
         }
         return players;
