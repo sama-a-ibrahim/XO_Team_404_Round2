@@ -1,4 +1,5 @@
 #include "Misere_ttt.h"
+#include "Misere_ttt_AI.h"
 #include <iostream>
 #include <string>
 #include <limits>
@@ -79,7 +80,7 @@ namespace misere_ttt {
             if (type == PlayerType::RANDOM)
                 players[i] = std::make_shared<RandomPlayer<char>>(name, symbols[i]);
             else if (type == PlayerType::AI)
-                players[i] = std::make_shared<RandomPlayer<char>>(name, symbols[i]);
+                players[i] = std::make_shared<MisereMinimaxPlayer>(name, symbols[i]);
             else
                 players[i] = std::make_shared<Player<char>>(name, symbols[i], PlayerType::HUMAN);
         }
