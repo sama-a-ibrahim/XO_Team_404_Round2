@@ -4,6 +4,7 @@
 
 #include "BoardGame_Framework.h"
 #include "SUS_Game.h"
+#include "Misere_ttt.h"
 #include "Numerical_ttt.h"
 #include "Numerical_UI.h"
 #include "Memory_ttt.h"
@@ -16,17 +17,14 @@ bool ask_play_again() {
     string response;
     while (true) {
         cout << "Do you want to play again? (yes/no): ";
-        if (!getline(cin, response)) {
+        if (!getline(cin >> ws, response)) {
             cin.clear();
             continue;
         }
-
-        // trim spaces from both ends
         size_t start = response.find_first_not_of(" \t\r\n");
         size_t end = response.find_last_not_of(" \t\r\n");
         response = (start == string::npos) ? "" : response.substr(start, end - start + 1);
 
-        // lowercase
         for (char& c : response)
             c = static_cast<char>(tolower(static_cast<unsigned char>(c)));
 
@@ -52,6 +50,20 @@ void play_sus() {
                         "): " + std::to_string(board->get_p2_score()));
 }
 
+void play_misere_tic_tac_toe() {
+    auto ui = std::make_shared<misere_ttt::MisereConsoleUI>();
+    auto board = std::make_shared<misere_ttt::MisereBoard>();
+    auto players = ui->setup_players();
+    bgf::GameEngine<char> game(board, players, ui);
+    game.run();
+
+    if (game.get_status() == bgf::GameStatus::LOSE) {
+        ui->display_message("Player " + game.get_current_player().get_name() + " lost! Plot twist: making a line is a CRIME in this game!");
+    } else if (game.get_status() == bgf::GameStatus::DRAW) {
+        ui->display_message("Full board, clean hands. Both of you are too careful!");
+    }
+}
+
 void play_numerical_tic_tac_toe() {
     auto ui = std::make_shared<numerical_ttt::NumericalConsoleUI>();
     auto board = std::make_shared<numerical_ttt::NumericalBoard>();
@@ -72,9 +84,9 @@ void play_memory() {
 int main() {
     
     while (true) {
-        cout << "\n*************************\n"
+        cout << "\n********************************\n"
             << "Welcome to the Board Games Menu!\n"
-            << "\n*************************\n"
+            << "\n********************************\n"
             << "1. SUS\n"
             << "2. Four in a Row\n"
             << "3. 5x5 Tic-Tac-Toe\n"
@@ -108,6 +120,14 @@ int main() {
                 } 
                 while (ask_play_again());
                 break;
+
+            case 5:
+                do {
+                    play_misere_tic_tac_toe();
+                } 
+                while (ask_play_again());
+                break;
+            
             case 9:
                 do {
                     play_numerical_tic_tac_toe();
