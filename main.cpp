@@ -13,24 +13,27 @@
 using namespace std;
 
 bool ask_play_again() {
-    char response;
+    string response;
     while (true) {
         cout << "Do you want to play again? (yes/no): ";
-        if (!(cin >> response)) {
+        if (!getline(cin, response)) {
             cin.clear();
-            cin.ignore(numeric_limits<streamsize>::max(), '\n');
-            cout << "Invalid input. Please enter 'yes' or 'no'.\n";
             continue;
         }
-        cin.ignore(numeric_limits<streamsize>::max(), '\n');   
-        response = static_cast<char>(tolower(static_cast<unsigned char>(response)));
-        if (response == 'y') {
-            return true;
-        } else if (response == 'n') {
-            return false;
-        } else {
-            cout << "Invalid input. Please enter 'yes' or 'no'.\n";
-        }
+
+        // trim spaces from both ends
+        size_t start = response.find_first_not_of(" \t\r\n");
+        size_t end = response.find_last_not_of(" \t\r\n");
+        response = (start == string::npos) ? "" : response.substr(start, end - start + 1);
+
+        // lowercase
+        for (char& c : response)
+            c = static_cast<char>(tolower(static_cast<unsigned char>(c)));
+
+        if (response == "y" || response == "yes") return true;
+        if (response == "n" || response == "no") return false;
+
+        cout << "Invalid input. Please enter 'yes' or 'no'.\n";
     }
 }
 
