@@ -5,6 +5,7 @@
 #include "BoardGame_Framework.h"
 #include "SUS_Game.h"
 #include "Misere_ttt.h"
+#include "Diamond_ttt.h"
 #include "Numerical_ttt.h"
 #include "Numerical_UI.h"
 #include "Memory_ttt.h"
@@ -61,6 +62,21 @@ void play_misere_tic_tac_toe() {
         ui->display_message("Player " + game.get_current_player().get_name() + " lost! Plot twist: making a line is a CRIME in this game!");
     } else if (game.get_status() == bgf::GameStatus::DRAW) {
         ui->display_message("Full board, clean hands. Both of you are too careful!");
+    }
+}
+void play_diamond() {
+    auto ui = std::make_shared<diamond_ttt::DiamondConsoleUI>();
+    auto board = std::make_shared<diamond_ttt::DiamondBoard>();
+    auto players = ui->setup_players();
+
+    bgf::GameEngine<char> game(board, players, ui);
+    game.run();
+
+    if (game.get_status() == bgf::GameStatus::WIN) {
+        ui->display_message("Sparkling win! The diamond is yours.");
+    } 
+    else if (game.get_status() == bgf::GameStatus::DRAW) {
+    ui->display_message("Nobody cracked the diamond this time. Rematch?");
     }
 }
 
@@ -127,12 +143,18 @@ int main() {
                 } 
                 while (ask_play_again());
                 break;
+
+            case 6:
+                do {
+                    play_diamond();
+                } while (ask_play_again());
+                break;
             
             case 9:
                 do {
                     play_numerical_tic_tac_toe();
                 } 
-                    while (ask_play_again());
+                while (ask_play_again());
                 break;
 
             case 11:

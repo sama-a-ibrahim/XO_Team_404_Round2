@@ -30,7 +30,6 @@ namespace misere_ttt {
     class MisereConsoleUI : public ConsoleUI<char> {
     public:
         MisereConsoleUI();
-
         std::array<std::shared_ptr<Player<char>>, 2> setup_players() override;
         std::optional<Move<char>> get_human_move(const Player<char>& player) override;
     };

@@ -49,8 +49,8 @@ namespace diamond_ttt{
         }
         return false;
     }
-    bool DiamondBoard::is_draw(const Player<char>& player) const{
-        return n_moves == rows * columns && !is_win(player);
+    bool DiamondBoard::is_draw(const Player<char>& player) const {
+    return n_moves == rows * columns && !is_win(player);
     }
     bool DiamondBoard::undo_move(const Move<char>& move){
         int x = move.get_x();
@@ -102,14 +102,14 @@ namespace diamond_ttt{
             if (type == PlayerType::RANDOM)
                 players[i] = std::make_shared<RandomPlayer<char>>(name, symbols[i]);
             else if (type == PlayerType::AI)
-                players[i] = std::make_shared<RandomPlayer<char>>(name, symbols[i]);
+                players[i] = std::make_shared<DiamondMinimaxPlayer>(name, symbols[i]);
             else
                 players[i] = std::make_shared<Player<char>>(name, symbols[i], PlayerType::HUMAN);
         }
         return players;
     }
     std::optional<Move<char>> DiamondConsoleUI::get_human_move(const Player<char>& player){
-        std::cout << player.get_name() << " (" << player.get_symbol() << "), enter your move (row and column 0=>4): ";
+        std::cout << player.get_name() << " (" << player.get_symbol() << "), enter your move (row and column 0 ---> 4): ";
         int x, y;
         if (!(std::cin >> x >> y)) {
             std::cin.clear();
@@ -125,5 +125,31 @@ namespace diamond_ttt{
                 return std::nullopt;
             }
         return Move<char>(x, y, player.get_symbol());
+    }
+    void DiamondConsoleUI::display_board_matrix(const std::vector<std::vector<char>>& matrix) const {
+        const int n = static_cast<int>(matrix.size());
+        const int half = 3;
+        const int width = (2 * (n - 1) + 1) * half + 3;
+
+        std::cout << "\n";
+        for (int r = 0; r <= 2 * (n - 1); ++r) {
+            std::string line(width, ' ');
+            for (int i = 0; i < n; ++i) {
+                int j = r - i;
+                if (j < 0 || j >= n) continue;
+
+                std::string cell;
+                if (matrix[i][j] == ' '){
+                    cell = "[" + std::to_string(i) + "," + std::to_string(j) + "]";
+                }
+                else{
+                    cell = std::string("[ ") + matrix[i][j] + " ]";
+                }
+                int pos = (j - i + (n - 1)) * half;
+                line.replace(pos, cell.size(), cell);
+            }
+            std::cout << line << "\n";
+        }
+        std::cout << std::endl;
     }
 }

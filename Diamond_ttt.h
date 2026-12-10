@@ -1,5 +1,6 @@
 #pragma once
 #include "BoardGame_Framework.h"
+#include "Diamond_ttt_AI.h"
 #include <memory>
 #include <vector>
 #include <optional>
@@ -37,5 +38,6 @@ namespace diamond_ttt{
         DiamondConsoleUI();
         std::array<std::shared_ptr<Player<char>>, 2> setup_players() override;
         std::optional<Move<char>> get_human_move(const Player<char>& player) override;  
+        void display_board_matrix(const std::vector<std::vector<char>>& matrix) const override;
     };
 }
