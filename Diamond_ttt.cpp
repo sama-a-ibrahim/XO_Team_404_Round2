@@ -76,7 +76,7 @@ namespace diamond_ttt{
     }
 
 
-    DiamondConsoleUI::DiamondConsoleUI() : ConsoleUI<char>() {}
+    DiamondConsoleUI::DiamondConsoleUI() : ConsoleUI<char>(5) {}
 
     std::array<std::shared_ptr<Player<char>>, 2> DiamondConsoleUI::setup_players() {
         std::array<std::shared_ptr<Player<char>>, 2> players;
