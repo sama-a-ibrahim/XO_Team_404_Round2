@@ -3,6 +3,7 @@
 #include <limits>
 
 #include "BoardGame_Framework.h"
+#include "XO_Game.h"
 #include "SUS_Game.h"
 #include "Misere_ttt.h"
 #include "Diamond_ttt.h"
@@ -34,6 +35,14 @@ bool ask_play_again() {
 
         cout << "Invalid input. Please enter 'yes' or 'no'.\n";
     }
+}
+void play_XO() {
+    auto ui = std::make_shared<XOConsoleUI>();
+    auto board = std::make_shared<XOBoard>();
+    auto players = ui->setup_players();
+
+    bgf::GameEngine<char> game(board, players, ui);
+    game.run();
 }
 
 void play_sus() {
@@ -105,7 +114,7 @@ int main() {
             << "\n********************************\n"
             << "1. SUS\n"
             << "2. Four in a Row\n"
-            << "3. 5x5 Tic-Tac-Toe\n"
+            << "2. 5x5 Tic-Tac-Toe\n"
             << "4. Word Tic-Tac-Toe\n"
             << "5. Misere Tic-Tac-Toe\n"
             << "6. Diamond Tic-Tac-Toe\n"
@@ -114,6 +123,7 @@ int main() {
             << "9. Numerical Tic-Tac-Toe\n"
             << "10. Infinity Tic-Tac-Toe\n"
             << "11. Memory Tic-Tac-Toe\n"
+            << "12. Classic XO\n"
             << "0. Exit\n"
             << "Choose a game: ";
 
@@ -166,7 +176,14 @@ int main() {
             default:
                 cout << "Invalid choice.\n";
                 break;
+            case 12:
+                do {
+                    play_XO();
+                } 
+                while (ask_play_again());
+                break;
         }
+
     }
     return 0;
 }
