@@ -3,10 +3,11 @@
 #include <limits>
 #include <memory>
 #include <vector>
+#include <cstdlib>
 
 namespace diamond_ttt{
 
-        DiamondMinimaxPlayer::DiamondMinimaxPlayer(std::string name, char symbol) : Player<char>(name, symbol, PlayerType::AI) {}
+    DiamondMinimaxPlayer::DiamondMinimaxPlayer(std::string name, char symbol) : Player<char>(name, symbol, PlayerType::AI) {}
     
     char DiamondMinimaxPlayer::opponent_symbol() const {
         return (symbol == 'X') ? 'O' : 'X';
@@ -25,13 +26,14 @@ namespace diamond_ttt{
         }
         return score;
     }
-    int DiamondMinimaxPlayer::minimax(Board<char>& sim_board, int depth, int alpha, int beta, bool is_maximizing) const {
+    int DiamondMinimaxPlayer::minimax(Board<char>& sim_board, int alpha, int beta, int depth, bool is_maximizing) const {
         Player<char> self_probe(this->name, this->symbol, PlayerType::AI);
         Player<char> opp_probe("Opponent", opponent_symbol(), PlayerType::HUMAN);
 
         if (sim_board.is_win(self_probe)) return 1000 - depth;
         if (sim_board.is_win(opp_probe))  return depth - 1000;
         if (sim_board.is_draw(self_probe)) return 0;
+
         if (depth >= max_depth) return evaluate(sim_board);
 
         if (is_maximizing) {
@@ -63,7 +65,7 @@ namespace diamond_ttt{
         std::unique_ptr<Board<char>> sim_board = board->clone();
         if (!sim_board) return std::nullopt;
 
-        std::vector<Move<char>> candidates = sim_board->get_valid_moves(symbol);
+        std::vector<bgf::Move<char>> candidates = sim_board->get_valid_moves(symbol);
         if (candidates.empty()) return std::nullopt;
 
         int best_score = std::numeric_limits<int>::min();
