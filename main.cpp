@@ -11,6 +11,10 @@
 #include "Numerical_UI.h"
 #include "Memory_ttt.h"
 #include "Memory_ttt_UI.h"
+#include "5x5_ttt.h"
+#include "5x5_UI.h"
+#include "Word_ttt.h"
+#include "Word_UI.h"
 
 
 using namespace std;
@@ -106,6 +110,16 @@ void play_memory() {
 }
 
 
+void play_five() {
+    auto ui = std::make_shared<FiveConsoleUI>();
+    auto board = std::make_shared<FiveBoard>();
+    auto players = ui->setup_players();
+
+    bgf::GameEngine<char> game(board, players, ui);
+    game.run();
+}
+
+
 int main() {
     
     while (true) {
@@ -114,7 +128,7 @@ int main() {
             << "\n********************************\n"
             << "1. SUS\n"
             << "2. Four in a Row\n"
-            << "2. 5x5 Tic-Tac-Toe\n"
+            << "3. 5x5 Tic-Tac-Toe\n"
             << "4. Word Tic-Tac-Toe\n"
             << "5. Misere Tic-Tac-Toe\n"
             << "6. Diamond Tic-Tac-Toe\n"
@@ -143,6 +157,20 @@ int main() {
             case 1:
                 do {
                     play_sus();
+                } 
+                while (ask_play_again());
+                break;
+
+            case 3:
+                do {
+                    play_five();
+                } 
+                while (ask_play_again());
+                break;
+
+            case 4:
+                do {
+                    play_word();
                 } 
                 while (ask_play_again());
                 break;
