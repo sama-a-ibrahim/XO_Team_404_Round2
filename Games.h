@@ -1,0 +1,75 @@
+#pragma once
+#include "Game_Session.h"
+#include "Misere_GUI.h"
+
+#include <functional>
+#include <memory>
+#include <string>
+#include <vector>
+
+enum class Icon { Classic_XO, SUS, FourInRow, Grid5X5, Word,  Misere, Diamond, Grid4X4, Pyramid, Numerical, Infinity, Memory};
+
+using SessionFactory =
+    std::function<std::unique_ptr<GameSession>(const PlayerSetup&, const PlayerSetup&)>;
+
+struct GameInfo {
+    std::string name;
+    std::string tagline;
+    std::string intro;
+    Icon icon;
+    bool has_ai;
+    SessionFactory create;
+    bool playable() const { return static_cast<bool>(create); }
+};
+inline const std::vector<GameInfo>& all_games() {
+    static const std::vector<GameInfo> games = {
+        { "Classic XO", "The legend that never gets old",
+          "The OG. Three in a row wins, so claim the center and stay sharp!",
+          Icon::Classic_XO, true, nullptr },
+
+        { "SUS", "Spell it, score it",
+          "Drop S and U letters and form S-U-S to grab points. Super sus!",
+          Icon::SUS, false, nullptr },
+
+        { "Four in a Row", "Drop it like it is hot",
+          "Drop discs and connect four before your rival does.",
+          Icon::FourInRow, true, nullptr },
+        
+        { "5x5 Tic-Tac-Toe", "The big one",
+          "A roomy 5x5 board. Plan ahead or get out-planned.",
+          Icon::Grid5X5, true, nullptr },
+        
+        { "Word Tic-Tac-Toe", "Letters on the loose",
+          "Place letters and spell words to win. Bring your vocabulary!",
+          Icon::Word, true, nullptr },
+
+        { "Misere Tic-Tac-Toe", "Win by NOT winning",
+          "Plot twist: make three in a row and you LOSE! Dodge the line, stay sneaky, and watch your rival fall for it.",
+          Icon::Misere, true, create_misere },
+        
+        { "Diamond Tic-Tac-Toe", "Same game, shinier board",
+          "A diamond-shaped board with fresh angles. Shine bright!",
+          Icon::Diamond, true, nullptr },
+
+        { "4x4 Tic-Tac-Toe", "Bigger board, bigger plans",
+          "More room, more moves, more trouble.",
+          Icon::Grid4X4, true, nullptr },
+
+        { "Pyramid Tic-Tac-Toe", "Climb to the top",
+          "A pyramid board. Build your way up and out-think your rival.",
+          Icon::Pyramid, true, nullptr },
+
+        { "Numerical Tic-Tac-Toe", "Numbers instead of X and O",
+          "Math nerds, rise up! Play with numbers and chase the winning sum.",
+          Icon::Numerical, true, nullptr },
+
+        { "Infinity Tic-Tac-Toe", "The game that never ends",
+          "Old marks fade as new ones land. Keep going, it is a loop!",
+          Icon::Infinity, true, nullptr },
+
+        { "Memory Tic-Tac-Toe", "Trust your brain, not your eyes",
+          "Your marks vanish after you place them. How good is your memory, really?",
+          Icon::Memory, true, nullptr },
+    };
+    return games;
+}

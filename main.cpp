@@ -114,7 +114,7 @@ int main() {
             << "\n********************************\n"
             << "1. SUS\n"
             << "2. Four in a Row\n"
-            << "2. 5x5 Tic-Tac-Toe\n"
+            << "3. 5x5 Tic-Tac-Toe\n"
             << "4. Word Tic-Tac-Toe\n"
             << "5. Misere Tic-Tac-Toe\n"
             << "6. Diamond Tic-Tac-Toe\n"

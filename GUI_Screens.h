@@ -1,0 +1,344 @@
+#pragma once
+#include "GUI_App_State.h"
+#include "GUI_Icons.h"
+
+// شاشة الترحيب
+static void drawWelcome(G::Graphics& g) {
+    const Theme& t = TH();
+
+    // علامات X وO ديكور في الخلفية
+    drawX(g, 205, 160, 20, C(t.xc, 230), 14);
+    drawO(g, 900, 175, 18, C(t.hot2, 230), 13);
+    drawX(g, 960, 470, 11, C(t.accent, 220), 8);
+    drawO(g, 150, 520, 12, C(t.accent2, 230), 8);
+
+    drawLogo(g, 550, 175, 1.1f);
+    spacedText(g, L"BOARD GAMES ", 22, false, C(0xFFFFFF), 492, 292, 7.f);
+    spacedText(g, L"HUB", 22, true, C(t.glow == 0xE11D74 ? 0xFF7AB0 : t.accent2), 668, 292, 7.f);
+    text(g, L"Your favourite games, all in one place.", 16, false, C(t.muted), G::RectF(300, 318, 500, 28));
+
+    G::RectF play(380, 385, 340, 64);
+    button(g, BTN_PLAY, play, L"Play Now", S_HOT, 20);
+    G::PointF tri[3] = { {play.X + 112, play.Y + 22}, {play.X + 112, play.Y + 42}, {play.X + 128, play.Y + 32} };
+    G::SolidBrush wb(C(0xFFFFFF)); g.FillPolygon(&wb, tri, 3);      // مثلث Play
+    button(g, BTN_SETTINGS, G::RectF(380, 466, 340, 56), L"Settings", S_GHOST, 17);
+
+    spacedText(g, L"PLAY. THINK. WIN.", 12, false, C(t.muted), 550, 640, 5.f);
+}
+
+// منيو الألعاب
+static void drawMenu(G::Graphics& g) {
+    const Theme& t = TH();
+    roundIconButton(g, BTN_BACK, G::RectF(48, 40, 48, 48));
+    text(g, L"CHOOSE A GAME", 28, true, C(0xFFFFFF), G::RectF(116, 40, 500, 48), 0, 1, true);
+    text(g, L"Pick a game to start. Games marked Coming Soon unlock as we finish them.", 14, false, C(t.muted),
+         G::RectF(48, 96, 800, 24), 0, 1);
+
+    // كبسولة "كام لعبة جاهزة"
+    const auto& games = all_games();
+    int ready = 0; for (auto& gi : games) ready += gi.playable();
+    chip(g, std::to_wstring(ready) + L" of " + std::to_wstring(games.size()) + L" ready to play",
+         G::RectF(VW - 48 - 220, 50, 220, 30), C(t.accent, 25), C(t.accent, 150), C(t.accent), 13);
+
+    // شبكة الكروت: 4 في الصف
+    float cw = (VW - 96 - 54) / 4.f, ch = 150.f;
+    for (size_t i = 0; i < games.size(); ++i) {
+        const GameInfo& gi = games[i];
+        float x = 48 + (float)(i % 4) * (cw + 18), y = 134 + (float)(i / 4) * (ch + 16);
+        G::RectF r(x, y, cw, ch);
+        int id = CARD_BASE + (int)i;
+        bool ok = gi.playable();
+        bool hv = ok && A.hover == id;
+        if (ok) {
+            A.hits.push_back({ r, id });                          // الكارت الجاهز بس هو اللي يتضغط
+            if (hv) glowRR(g, r, 18, C(t.accent, 160), 3);
+            card(g, r, 18, hv);
+        } else {                                                  // كارت مقفول: حدود متقطعة
+            G::SolidBrush b(C(t.field, 150)); fillRR(g, r, 18, &b);
+            G::Pen dash(C(t.line, 90), 1.5f); dash.SetDashStyle(G::DashStyleDash);
+            G::GraphicsPath p; rrect(p, r, 18); g.DrawPath(&dash, &p);
+        }
+
+        drawIcon(g, TH(), gi.icon, x + cw / 2 - 30, y + 12, 60, !ok);
+        text(g, std::to_wstring(i + 1), 12, true, ok ? C(t.accent) : C(t.muted, 150), G::RectF(x + 14, y + 10, 40, 20), 0, 1, true);
+        text(g, W(gi.name), 15, true, ok ? C(0xFFFFFF) : C(t.muted, 190), G::RectF(x + 8, y + 82, cw - 16, 24));
+        if (ok) {
+            std::wstring modes = gi.has_ai ? L"Human  \u00B7  Random  \u00B7  AI" : L"Human  \u00B7  Random";
+            text(g, modes, 11.5f, true, C(t.accent, 230), G::RectF(x + 8, y + 112, cw - 16, 22));
+        } else {
+            text(g, L"COMING SOON", 11, true, C(t.muted, 170), G::RectF(x + 8, y + 112, cw - 16, 22));
+        }
+    }
+}
+// نافذة المقدمة المرحة (بتظهر فوق المنيو لما تدوسي على لعبة)
+static void drawIntro(G::Graphics& g) {
+    const Theme& t = TH();
+    const GameInfo& gi = all_games()[A.selGame];
+
+    A.hits.clear();   // المنيو اللي ورا ميتضغطش عليه والنافذة مفتوحة
+    G::SolidBrush dimmer(C(0x05020F, 190)); g.FillRectangle(&dimmer, -2000.f, -2000.f, 5000.f, 5000.f);   // تعتيم
+
+    G::RectF c(300, 130, 500, 420);
+    glowRR(g, c, 24, C(t.accent2, 200), 3);
+    gradRR(g, c, 24, C(t.card), C(t.bg2));
+    strokeRR(g, c, 24, C(t.accent, 200), 2.f);
+
+    drawIcon(g, TH(), gi.icon, 550 - 44, 152, 88, false);
+    text(g, upper(W(gi.name)), 22, true, C(0xFFFFFF), G::RectF(310, 252, 480, 36), 1, 1, true);
+    text(g, W(gi.tagline), 14, true, C(t.accent), G::RectF(310, 290, 480, 24));
+    text(g, W(gi.intro), 15, false, C(t.text, 235), G::RectF(340, 326, 420, 90), 1, 0, false, true);
+
+    std::wstring modes = gi.has_ai ? L"Human  \u00B7  Random  \u00B7  Smart AI" : L"Human  \u00B7  Random";
+    chip(g, modes, G::RectF(550 - 120, 424, 240, 28), C(t.accent, 25), C(t.accent, 140), C(t.accent), 12);
+
+    button(g, BTN_INTRO_GO, G::RectF(325, 474, 270, 54), L"Let's play!", S_HOT, 18);
+    button(g, BTN_INTRO_CLOSE, G::RectF(612, 474, 163, 54), L"Not now", S_GHOST, 16);
+}
+// ---- شاشة إعداد اللاعبين ----
+static const float CARD_Y = 130.f;                                // مكان أول كارت من فوق
+static float setupCardX(int i) { return 160.f + i * 420.f; }      // مكان الكارت (شمال/يمين)
+
+static const wchar_t* SEG_LABEL[3] = { L"Human", L"Random", L"Smart AI" };
+static bgf::PlayerType segType(int i) {
+    return i == 0 ? bgf::PlayerType::HUMAN : i == 1 ? bgf::PlayerType::RANDOM : bgf::PlayerType::AI;
+}
+static int segIndex(bgf::PlayerType t) {
+    return t == bgf::PlayerType::HUMAN ? 0 : t == bgf::PlayerType::RANDOM ? 1 : 2;
+}
+
+// اسم افتراضي حسب نوع اللاعب
+static std::wstring defaultName(int pl, bgf::PlayerType ty) {
+    if (ty == bgf::PlayerType::AI) return L"Smart AI";
+    if (ty == bgf::PlayerType::RANDOM) return L"Random Bot";
+    return L"Player " + std::to_wstring(pl + 1);
+}
+// بتقرا الاسم من خانة الكتابة (وتشيل المسافات من الأطراف)
+static std::wstring readEdit(int i) {
+    wchar_t buf[64] = {};
+    GetWindowTextW(A.edit[i], buf, 63);
+    std::wstring s = buf;
+    while (!s.empty() && iswspace(s.back())) s.pop_back();
+    size_t p = 0; while (p < s.size() && iswspace(s[p])) ++p;
+    return s.substr(p);
+}
+
+// شريط اختيار من 3 (Human / Random / Smart AI)
+static void segmented(G::Graphics& g, int player, G::RectF r, bool aiOk) {
+    const Theme& t = TH();
+    G::SolidBrush bg(C(t.field)); fillRR(g, r, 12, &bg);
+    strokeRR(g, r, 12, C(t.line, 120), 1.5f);
+    float w = (r.Width - 8) / 3.f;
+    int sel = segIndex(A.ps[player].type);
+    for (int i = 0; i < 3; ++i) {
+        G::RectF c(r.X + 4 + i * w, r.Y + 4, w, r.Height - 8);
+        bool enabled = (i != 2) || aiOk;                       // Smart AI متعطل لو اللعبة ملهاش AI
+        int id = SEG_BASE + player * 10 + i;
+        if (enabled) A.hits.push_back({ c, id });
+        bool hv = enabled && A.hover == id;
+        if (sel == i) {
+            gradRR(g, c, 9, C(t.accent2), C(t.accent), true);
+            text(g, SEG_LABEL[i], 14, true, C(0x0F0A26), c);
+        } else {
+            if (hv) { G::SolidBrush b(C(t.accent2, 60)); fillRR(g, c, 9, &b); }
+            text(g, SEG_LABEL[i], 14, true, enabled ? C(t.text, 235) : C(t.muted, 110), c);
+        }
+    }
+}
+
+// زرار اختيار الرمز (X أو O)
+static void symbolButton(G::Graphics& g, int id, G::RectF r, bool isX, bool selected) {
+    const Theme& t = TH();
+    bool hv = (A.hover == id);
+    A.hits.push_back({ r, id });
+    G::SolidBrush b(C(t.field)); fillRR(g, r, 12, &b);
+    if (selected) { glowRR(g, r, 12, C(t.accent, 150), 2); strokeRR(g, r, 12, C(t.accent, 255), 2.f); }
+    else strokeRR(g, r, 12, C(t.line, hv ? 220 : 120), 1.5f);
+    float cx = r.X + r.Width / 2, cy = r.Y + r.Height / 2;
+    if (isX) drawX(g, cx, cy, 10, C(t.xc, selected ? 255 : 150), 5);
+    else     drawO(g, cx, cy, 11, C(t.oc, selected ? 255 : 150), 5);
+}
+
+static void drawSetup(G::Graphics& g) {
+    const Theme& t = TH();
+    const GameInfo& gi = all_games()[A.selGame];
+    roundIconButton(g, BTN_BACK, G::RectF(48, 40, 48, 48));
+    text(g, upper(W(gi.name)), 30, true, C(0xFFFFFF), G::RectF(100, 30, 900, 44), 1, 1, true);
+    text(g, L"Set up your match", 15, false, C(t.muted), G::RectF(100, 76, 900, 26));
+
+    char sym1 = A.ps[0].symbol, sym2 = (sym1 == 'X') ? 'O' : 'X';     // التاني دايماً ياخد العكس
+
+    for (int i = 0; i < 2; ++i) {
+        float x = setupCardX(i);
+        G::RectF c(x, CARD_Y, 360, 350);
+        card(g, c, 20, false);
+        text(g, i == 0 ? L"PLAYER 1" : L"PLAYER 2", 13, true, C(t.accent), G::RectF(x + 24, CARD_Y + 20, 150, 24), 0, 1, true);
+        char sm = (i == 0) ? sym1 : sym2;
+        if (sm == 'X') drawX(g, x + 318, CARD_Y + 32, 10, C(t.xc), 6);
+        else           drawO(g, x + 318, CARD_Y + 32, 10, C(t.oc), 6);
+
+        // الاسم (الخانة الحقيقية بتتحط فوق المستطيل ده)
+        text(g, L"Name", 13, true, C(t.muted), G::RectF(x + 24, CARD_Y + 62, 200, 22), 0, 1);
+        G::RectF field(x + 24, CARD_Y + 92, 312, 46);
+        G::SolidBrush fb(C(t.field)); fillRR(g, field, 12, &fb);
+        strokeRR(g, field, 12, C(t.line, 170), 1.5f);
+
+        // النوع
+        text(g, L"Player type", 13, true, C(t.muted), G::RectF(x + 24, CARD_Y + 158, 200, 22), 0, 1);
+        segmented(g, i, G::RectF(x + 24, CARD_Y + 186, 312, 52), gi.has_ai);
+
+        // الرمز
+        if (i == 0) {
+            text(g, L"Choose your symbol", 13, true, C(t.muted), G::RectF(x + 24, CARD_Y + 256, 250, 22), 0, 1);
+            symbolButton(g, BTN_SYM_X, G::RectF(x + 24, CARD_Y + 284, 150, 46), true,  sym1 == 'X');
+            symbolButton(g, BTN_SYM_O, G::RectF(x + 186, CARD_Y + 284, 150, 46), false, sym1 == 'O');
+        } else {
+            text(g, L"Symbol", 13, true, C(t.muted), G::RectF(x + 24, CARD_Y + 256, 250, 22), 0, 1);
+            G::RectF box(x + 24, CARD_Y + 284, 312, 46);
+            G::SolidBrush bb(C(t.field, 150)); fillRR(g, box, 12, &bb);
+            strokeRR(g, box, 12, C(t.line, 90), 1.5f);
+            text(g, std::wstring(L"Plays ") + (wchar_t)sym2 + L" (automatic)", 14, true, C(t.muted), box);
+        }
+    }
+    if (!gi.has_ai)
+        text(g, L"Smart AI is not available for this game yet.", 13, false, C(t.muted), G::RectF(100, 492, 900, 24));
+
+    button(g, BTN_START, G::RectF(380, 524, 340, 64), L"Start Game", S_HOT, 20);
+}
+// ---- شاشة الإعدادات ----
+static void drawSettings(G::Graphics& g) {
+    const Theme& t = TH();
+    roundIconButton(g, BTN_BACK, G::RectF(48, 40, 48, 48));
+    text(g, L"SETTINGS", 30, true, C(0xFFFFFF), G::RectF(100, 36, 900, 44), 1, 1, true);
+
+    // ---- الثيم ----
+    G::RectF tc(190, 130, 720, 190);
+    card(g, tc, 20, false);
+    text(g, L"Theme", 17, true, C(0xFFFFFF), G::RectF(214, 148, 300, 28), 0, 1);
+    for (int i = 0; i < 2; ++i) {
+        const Theme& th = THEMES[i];                        // كل كارت بيعرض ألوان الثيم بتاعه
+        G::RectF r(214 + i * 346.f, 190, 322, 108);
+        int id = BTN_THEME0 + i;
+        A.hits.push_back({ r, id });
+        bool sel = (A.themeIdx == i), hv = (A.hover == id);
+        G::LinearGradientBrush lg(r, C(th.card), C(th.bg2), G::LinearGradientModeForwardDiagonal);
+        fillRR(g, r, 16, &lg);
+        strokeRR(g, r, 16, sel ? C(0x5EEAD4) : C(0xA78BFA, hv ? 220 : 110), sel ? 3.f : 1.5f);
+        unsigned dots[4] = { th.bg1, th.accent2, th.accent, th.hot1 };
+        for (int d = 0; d < 4; ++d) {                       // 4 دواير بألوان الثيم
+            G::SolidBrush db(C(dots[d])); g.FillEllipse(&db, r.X + 18 + d * 36.f, r.Y + 18, 28.f, 28.f);
+            G::Pen dp(C(0xFFFFFF, 90), 1.f); g.DrawEllipse(&dp, r.X + 18 + d * 36.f, r.Y + 18, 28.f, 28.f);
+        }
+        text(g, th.name, 16, true, C(0xFFFFFF), G::RectF(r.X + 18, r.Y + 58, 200, 24), 0, 1);
+        text(g, sel ? L"Selected" : L"Tap to switch", 12, true, sel ? C(0x5EEAD4) : C(0xC9BDF0), G::RectF(r.X + 18, r.Y + 80, 200, 20), 0, 1);
+    }
+
+    // ---- الصوت ----
+    G::RectF sc(190, 340, 720, 84);
+    card(g, sc, 20, false);
+    text(g, L"Sound effects", 17, true, C(0xFFFFFF), G::RectF(214, 354, 400, 28), 0, 1);
+    text(g, L"Move beeps and the end-of-round sound", 13, false, C(t.muted), G::RectF(214, 384, 450, 22), 0, 1);
+    G::RectF sw(910 - 24 - 64, 340 + 26, 64, 32);            // زرار التبديل (switch)
+    A.hits.push_back({ sw, BTN_SOUND });
+    if (A.sound) gradRR(g, sw, 16, C(t.accent2), C(t.accent), true);
+    else { G::SolidBrush off(C(t.field)); fillRR(g, sw, 16, &off); strokeRR(g, sw, 16, C(t.line, 160), 1.5f); }
+    G::SolidBrush knob(C(0xFFFFFF));
+    g.FillEllipse(&knob, A.sound ? sw.X + sw.Width - 28 : sw.X + 4, sw.Y + 4, 24.f, 24.f);   // الدايرة بتتحرك يمين/شمال
+}
+
+// كارت اللاعب (الاسم + السكور + الحالة)
+static void scoreCard(G::Graphics& g, int idx, G::RectF r) {
+    const Theme& t = TH();
+    GameSession& s = *A.session;
+    bool over = s.is_over();
+    bool active = !over && s.current_index() == idx;        // دوره دلوقتي
+    bool winner = over && s.winner_index() == idx;          // كسب
+    if (active || winner) glowRR(g, r, 18, C(winner ? t.hot2 : t.accent, 190), 3);
+    card(g, r, 18, active || winner);
+
+    char sym = s.player_symbol(idx);
+    std::wstring nm = W(A.ps[idx].name);
+    text(g, nm + L"  (" + std::wstring(1, (wchar_t)sym) + L")", 15, true, C(0xFFFFFF), G::RectF(r.X + 8, r.Y + 12, r.Width - 16, 26));
+    text(g, std::to_wstring(A.score[idx]), 58, true, C(0xFFFFFF), G::RectF(r.X, r.Y + 42, r.Width, 66), 1, 1, true);
+
+    std::wstring tag = (A.ps[idx].type == bgf::PlayerType::HUMAN) ? L"HUMAN"
+                     : (A.ps[idx].type == bgf::PlayerType::RANDOM) ? L"RANDOM BOT" : L"SMART AI";
+    G::Color tc = C(t.muted);
+    if (winner) { tag = L"WINNER!"; tc = C(t.hot2 == 0xF0561E ? 0xFFB470 : t.accent); }
+    else if (active) { tag = (A.ps[idx].type == bgf::PlayerType::HUMAN) ? L"YOUR TURN" : L"THINKING\u2026"; tc = C(t.accent); }
+    text(g, tag, 12, true, tc, G::RectF(r.X, r.Y + 112, r.Width, 26), 1, 1, true);
+}
+
+static void drawGame(G::Graphics& g) {
+    const Theme& t = TH();
+    const GameInfo& gi = all_games()[A.selGame];
+    GameSession& s = *A.session;
+
+    text(g, upper(W(gi.name)), 20, true, C(t.muted), G::RectF(0, 28, VW, 34), 1, 1, true);
+
+    scoreCard(g, 0, G::RectF(90, 84, 220, 150));
+    scoreCard(g, 1, G::RectF(790, 84, 220, 150));
+    chip(g, L"Round " + std::to_wstring(A.round), G::RectF(90 + 60, 250, 100, 30), C(t.field, 180), C(t.line, 150), C(t.text), 12);
+    chip(g, L"Draws: " + std::to_wstring(A.draws), G::RectF(790 + 60, 250, 100, 30), C(t.field, 180), C(t.line, 150), C(t.text), 12);
+
+    // ---- اللوح ----
+    G::RectF b(350, 84, 400, 400);
+    glowRR(g, b, 24, C(t.accent2, 160), 3);
+    gradRR(g, b, 24, C(t.accent2, 70), C(t.field, 240));
+    strokeRR(g, b, 24, C(t.line, 200), 1.5f);
+
+    // مقاس الخانة بيتحسب من عدد الصفوف والأعمدة، فنفس الكود يرسم 3x3 و4x4 و5x5
+    int R = s.rows(), Cc = s.cols(), n = max(R, Cc);
+    float pad = 14, gap = (n > 3) ? 6.f : 8.f;
+    float cs = (400 - 2 * pad - gap * (n - 1)) / n;
+    auto cellRect = [&](int r, int c) {
+        return G::RectF(b.X + pad + c * (cs + gap), b.Y + pad + r * (cs + gap), cs, cs);
+    };
+    bool canClick = !s.is_over() && s.current_is_human();     // الإنسان بس هو اللي يضغط
+    for (int r = 0; r < R; ++r)
+        for (int c = 0; c < Cc; ++c) {
+            G::RectF cr = cellRect(r, c);
+            std::string txt = s.cell_text(r, c);              // اللي في الخانة (من get_display_matrix)
+            int id = CELL_BASE + r * Cc + c;
+            bool clickable = canClick && txt.empty();         // الخانة الفاضية بس
+            if (clickable) A.hits.push_back({ cr, id });
+            bool hv = clickable && A.hover == id;
+            G::SolidBrush cb(C(0xFFFFFF, hv ? 30 : 10)); fillRR(g, cr, 14, &cb);
+            strokeRR(g, cr, 14, hv ? C(t.accent, 230) : C(t.line, 90), hv ? 2.f : 1.f);
+            float mcx = cr.X + cs / 2, mcy = cr.Y + cs / 2;
+            if (txt == "X") drawX(g, mcx, mcy, cs * 0.26f, C(t.xc), cs * 0.085f);
+            else if (txt == "O") drawO(g, mcx, mcy, cs * 0.28f, C(t.oc), cs * 0.085f);
+            else if (!txt.empty()) text(g, W(txt), cs * 0.5f, true, C(0xFFFFFF), cr, 1, 1, true);   // أي رمز تاني (حرف/رقم)
+        }
+
+    // ---- خط الفوز ----
+    auto hl = s.highlight();
+    if (hl.size() >= 2) {
+        G::RectF a = cellRect(hl.front().first, hl.front().second), z = cellRect(hl.back().first, hl.back().second);
+        float x1 = a.X + cs / 2, y1 = a.Y + cs / 2, x2 = z.X + cs / 2, y2 = z.Y + cs / 2;
+        float dx = x2 - x1, dy = y2 - y1, len = std::sqrt(dx * dx + dy * dy);
+        if (len > 0) { dx /= len; dy /= len; x1 -= dx * cs * 0.3f; y1 -= dy * cs * 0.3f; x2 += dx * cs * 0.3f; y2 += dy * cs * 0.3f; }
+        G::LinearGradientBrush lg(G::RectF(b.X, b.Y, b.Width, b.Height), C(t.hot1), C(t.hot2), G::LinearGradientModeForwardDiagonal);
+        G::Pen glow(C(t.hot2, 70), 18), p(&lg, 8);
+        glow.SetStartCap(G::LineCapRound); glow.SetEndCap(G::LineCapRound);
+        p.SetStartCap(G::LineCapRound); p.SetEndCap(G::LineCapRound);
+        g.DrawLine(&glow, x1, y1, x2, y2); g.DrawLine(&p, x1, y1, x2, y2);
+    }
+
+    // ---- شريط الحالة ----
+    G::RectF pill(310, 504, 480, 44);
+    std::wstring msg;
+    if (s.is_over()) {
+        msg = W(s.status_message());                           // "Alice wins!" أو "Draw!" من الـ engine
+        gradRR(g, pill, 22, C(t.hot1, 110), C(t.hot2, 110), true);
+        strokeRR(g, pill, 22, C(t.hot2, 220), 1.5f);
+    } else {
+        msg = L"Turn: " + W(s.current_name()) + L" (" + std::wstring(1, (wchar_t)s.player_symbol(s.current_index())) + L")";
+        if (!s.current_is_human()) msg += L"  is thinking\u2026";
+        G::SolidBrush pb(C(t.field, 190)); fillRR(g, pill, 22, &pb);
+        strokeRR(g, pill, 22, C(t.line, 150), 1.5f);
+    }
+    text(g, msg, 17, true, C(0xFFFFFF), pill);
+
+    button(g, BTN_RESTART, G::RectF(350, 566, 190, 52), s.is_over() ? L"Next Round" : L"Restart", S_HOT, 16);
+    button(g, BTN_MENU, G::RectF(560, 566, 190, 52), L"Main Menu", S_GHOST, 16);
+}
