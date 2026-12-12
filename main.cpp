@@ -16,6 +16,7 @@
 #include "Word_ttt.h"
 #include "Word_UI.h"
 #include"FourXFour_ttt.h"
+#include"Pyramid_ttt.h"
 
 using namespace std;
 
@@ -128,6 +129,15 @@ void play_4x4() {
     game.run();
 }
 
+void play_pyramid() {
+    auto ui = make_shared<pyramid_ttt::PyramidUI>();
+    auto board = make_shared<pyramid_ttt::PyramidBoard>();
+    auto players = ui->setup_players();
+
+    bgf::GameEngine<char> game(board, players, ui);
+    game.run();
+}
+
 
 int main() {
     
@@ -202,6 +212,12 @@ int main() {
                     play_4x4();
                 }while (ask_play_again());
                 break;
+            
+            case 8:
+               do{
+                play_pyramid();
+            }while(ask_play_again());
+            break;
                 
             case 9:
                 do {
