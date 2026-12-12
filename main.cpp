@@ -11,7 +11,12 @@
 #include "Numerical_UI.h"
 #include "Memory_ttt.h"
 #include "Memory_ttt_UI.h"
-
+#include "5x5_ttt.h"
+#include "5x5_UI.h"
+#include "Word_ttt.h"
+#include "Word_UI.h"
+#include"FourXFour_ttt.h"
+#include"Pyramid_ttt.h"
 
 using namespace std;
 
@@ -106,6 +111,34 @@ void play_memory() {
 }
 
 
+void play_five() {
+    auto ui = std::make_shared<FiveConsoleUI>();
+    auto board = std::make_shared<FiveBoard>();
+    auto players = ui->setup_players();
+
+    bgf::GameEngine<char> game(board, players, ui);
+    game.run();
+}
+
+void play_4x4() {
+    auto ui = make_shared<fourxfour_ttt::FourUI>();
+    auto board = make_shared<fourxfour_ttt::FourBoard>();
+    auto players = ui->setup_players();
+
+    bgf::GameEngine<char> game(board, players, ui);
+    game.run();
+}
+
+void play_pyramid() {
+    auto ui = make_shared<pyramid_ttt::PyramidUI>();
+    auto board = make_shared<pyramid_ttt::PyramidBoard>();
+    auto players = ui->setup_players();
+
+    bgf::GameEngine<char> game(board, players, ui);
+    game.run();
+}
+
+
 int main() {
     
     while (true) {
@@ -147,6 +180,20 @@ int main() {
                 while (ask_play_again());
                 break;
 
+            case 3:
+                do {
+                    play_five();
+                } 
+                while (ask_play_again());
+                break;
+
+            case 4:
+                do {
+                    play_word();
+                } 
+                while (ask_play_again());
+                break;
+
             case 5:
                 do {
                     play_misere_tic_tac_toe();
@@ -159,7 +206,19 @@ int main() {
                     play_diamond();
                 } while (ask_play_again());
                 break;
+
+            case 7:
+                do{
+                    play_4x4();
+                }while (ask_play_again());
+                break;
             
+            case 8:
+               do{
+                play_pyramid();
+            }while(ask_play_again());
+            break;
+                
             case 9:
                 do {
                     play_numerical_tic_tac_toe();
