@@ -15,7 +15,7 @@
 #include "5x5_UI.h"
 #include "Word_ttt.h"
 #include "Word_UI.h"
-
+#include"FourXFour_ttt.h"
 
 using namespace std;
 
@@ -119,6 +119,15 @@ void play_five() {
     game.run();
 }
 
+void play_4x4() {
+    auto ui = make_shared<fourxfour_ttt::FourUI>();
+    auto board = make_shared<fourxfour_ttt::FourBoard>();
+    auto players = ui->setup_players();
+
+    bgf::GameEngine<char> game(board, players, ui);
+    game.run();
+}
+
 
 int main() {
     
@@ -187,7 +196,13 @@ int main() {
                     play_diamond();
                 } while (ask_play_again());
                 break;
-            
+
+            case 7:
+                do{
+                    play_4x4();
+                }while (ask_play_again());
+                break;
+                
             case 9:
                 do {
                     play_numerical_tic_tac_toe();
