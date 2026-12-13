@@ -6,6 +6,10 @@
 #include "FourInARow_GUI.h"
 #include "SUS_GUI.h"
 #include "Numerical_GUI.h"
+#include "Memory_GUI.h"
+#include "5x5_GUI.h"
+#include "Word_GUI.h"
+#include "Infinity_GUI.h"
 #include <functional>
 #include <memory>
 #include <string>
@@ -41,11 +45,11 @@ inline const std::vector<GameInfo>& all_games() {
         
         { "5x5 Tic-Tac-Toe", "The big one",
           "A roomy 5x5 board. Plan ahead or get out-planned.",
-          Icon::Grid5X5, true, nullptr },
+          Icon::Grid5X5, true, create_five },
         
         { "Word Tic-Tac-Toe", "Letters on the loose",
           "Place letters and spell words to win. Bring your vocabulary!",
-          Icon::Word, true, nullptr },
+          Icon::Word, true, create_word },
 
         { "Misere Tic-Tac-Toe", "Win by NOT winning",
           "Plot twist: make three in a row and you LOSE! Dodge the line, stay sneaky, and watch your rival fall for it.",
@@ -69,11 +73,11 @@ inline const std::vector<GameInfo>& all_games() {
 
         { "Infinity Tic-Tac-Toe", "The game that never ends",
           "Old marks fade as new ones land. Keep going, it is a loop!",
-          Icon::Infinity, true, nullptr },
+          Icon::Infinity, false, create_infinity },
 
         { "Memory Tic-Tac-Toe", "Trust your brain, not your eyes",
           "Your marks vanish after you place them. How good is your memory, really?",
-          Icon::Memory, true, nullptr },
+          Icon::Memory, true, create_memory },
     };
     return games;
 }

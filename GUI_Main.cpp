@@ -292,6 +292,11 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         }
         return 0;
 
+        case WM_CHAR:                              // Word: كتابة حرف
+        if (A.screen == Screen::Game && A.session && A.session->key_char((char)wp))
+            InvalidateRect(hwnd, nullptr, FALSE);
+        return 0;
+
     case WM_DESTROY:
         KillTimer(hwnd, TIMER_AI);
         PostQuitMessage(0);
