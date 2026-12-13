@@ -284,7 +284,14 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         onClick(hwnd, hitTest((float)(short)LOWORD(lp), (float)(short)HIWORD(lp)));
         return 0;
 
-    case WM_KEYDOWN:                           // ESC: رجوع / إغلاق المقدمة
+    case WM_KEYDOWN:                    // ESC: رجوع / إغلاق المقدمة، وأرقام 1-9 للعبة Numerical       
+        if (A.screen == Screen::Game && A.session && wp >= '1' && wp <= '9') {
+            if (auto* ns = dynamic_cast<NumericalSession*>(A.session.get())) {
+                ns->set_pending_number((int)(wp - '0'));
+                InvalidateRect(hwnd, nullptr, FALSE);
+            }
+            return 0;
+        }
         if (wp == VK_ESCAPE) {
             if (A.introOpen) onClick(hwnd, BTN_INTRO_CLOSE);
             else if (A.screen == Screen::Game) onClick(hwnd, BTN_MENU);

@@ -1,4 +1,5 @@
 #include "Infinity_ttt_UI.h"
+#include "Infinity_ttt_AI.h"
 #include <cctype>
 
 using namespace bgf;
@@ -31,7 +32,7 @@ namespace infinity_ttt{
             if (type == PlayerType::RANDOM)
                 players[i] = std::make_shared<RandomPlayer<char>>(name, symbols[i]);
             else if (type == PlayerType::AI)
-                players[i] = std::make_shared<RandomPlayer<char>>(name, symbols[i]);
+                players[i] = std::make_shared<InfinityAIPlayer>(name, symbols[i]);
             else
                 players[i] = std::make_shared<Player<char>>(name, symbols[i], PlayerType::HUMAN);
         }
