@@ -1,5 +1,7 @@
 #include "GUI_Screens.h"
 
+#define IDI_APPICON 101
+
 static int hitTest(float px, float py) {
     float vx = (px - A.offX) / A.scale, vy = (py - A.offY) / A.scale;
     for (int i = (int)A.hits.size() - 1; i >= 0; --i)
@@ -99,7 +101,7 @@ static void onClick(HWND hwnd, int id) {
         A.screen = Screen::Menu;
         break;
     
-    case BTN_THEME0: case BTN_THEME1:               // تبديل الثيم
+    case BTN_THEME0: case BTN_THEME1: case BTN_THEME2: case BTN_THEME3: case BTN_THEME4: case BTN_THEME5:   // تبديل الثيم
         A.themeIdx = id - BTN_THEME0;
         refreshEditBrush();                         // لون خانة الاسم يتبع الثيم
         break;
@@ -135,6 +137,7 @@ static void onClick(HWND hwnd, int id) {
 static void paintAll(HWND hwnd, HDC hdc) {
     RECT rc; GetClientRect(hwnd, &rc);
     int cw = rc.right, ch = rc.bottom;
+    
     if (cw < 1 || ch < 1) return;
 
     HDC mem = CreateCompatibleDC(hdc);
@@ -161,8 +164,13 @@ static void paintAll(HWND hwnd, HDC hdc) {
             g.FillPath(&pg, &gp);
         };
         float R = (float)max(cw, ch) * 0.5f;
-        glow(0, (float)ch, R, t.glow, 130);
-        glow((float)cw, 0, R * 0.8f, t.accent, 38);
+        bool lightTheme = (A.themeIdx == 4);   // Swell Club
+        bool softTheme  = (A.themeIdx == 3);   // Lime Noir
+        bool dreamy     = (A.themeIdx == 5);   // Cosmic Lilac
+        glow(0, (float)ch, R, t.glow,
+            lightTheme ? 90 : softTheme ? 45 : dreamy ? 90 : 130);
+        glow((float)cw, 0, R * 0.8f, t.accent,
+            lightTheme ? 28 : softTheme ? 12 : dreamy ? 28 : 38);
 
     
         A.scale = min(cw / VW, ch / VH);
@@ -240,10 +248,11 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
 
     case WM_CTLCOLOREDIT: {                    // ألوان خانة الكتابة (نص أبيض على خلفية الثيم)
         HDC dc = (HDC)wp;
-        SetTextColor(dc, RGB(255, 255, 255));
+        SetTextColor(dc, themeRGB(TH().text));
         SetBkColor(dc, themeRGB(TH().field));
         return (LRESULT)A.editBrush;
     }
+
 
     case WM_GETMINMAXINFO: {
         RECT r = { 0, 0, 760, 480 };
@@ -301,6 +310,7 @@ int WINAPI WinMain(HINSTANCE hInst, HINSTANCE, LPSTR, int nShow) {
     WNDCLASSW wc = {};
     wc.lpfnWndProc = WndProc;
     wc.hInstance = hInst;
+    wc.hIcon = LoadIconW(hInst, MAKEINTRESOURCEW(IDI_APPICON));
     wc.lpszClassName = L"XOHubWindow";
     RegisterClassW(&wc);
 
