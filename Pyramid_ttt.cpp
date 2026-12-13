@@ -1,19 +1,23 @@
 #include "Pyramid_ttt.h"
 #include "Pyramid_ttt_AI.h"
 #include <cctype>
+
 using namespace bgf;
-namespace pyramid_ttt{
+
+namespace pyramid_ttt {
+
     PyramidBoard::PyramidBoard() : Board<char>(3, 5, Unused_Cell) {
+        // start with a 3x5 grid full of "unused", then open only the squares of the pyramid
         for (int i = 0; i < rows; ++i)
-        for (int j = 0; j < columns; ++j)
-         if (is_pyramid_square(i, j))
-          board[i][j] = Empty_Cell;
+            for (int j = 0; j < columns; ++j)
+                if (is_pyramid_square(i, j))
+                    board[i][j] = Empty_Cell;
     }
 
     bool PyramidBoard::is_pyramid_square(int x, int y) const {
-        if (x == 0) return y == 2;                
-        if (x == 1) return y >= 1 && y <= 3;        
-        if (x == 2) return y >= 0 && y <= 4;      
+        if (x == 0) return y == 2;                  // top: only column 2
+        if (x == 1) return y >= 1 && y <= 3;        // middle: columns 1, 2, 3
+        if (x == 2) return y >= 0 && y <= 4;        // base: columns 0 to 4
         return false;                              
     }
 
@@ -24,7 +28,7 @@ namespace pyramid_ttt{
 
         if (!is_pyramid_square(x, y)) return false;   
         if (board[x][y] != Empty_Cell) return false;  
-        if (s != 'X' && s != 'O') return false;       
+        if (s != 'X' && s != 'O') return false;     
 
         board[x][y] = s;
         ++n_moves;
@@ -34,6 +38,7 @@ namespace pyramid_ttt{
     bool PyramidBoard::undo_move(const Move<char>& move) {
         int x = move.get_x();
         int y = move.get_y();
+
         if (!is_pyramid_square(x, y)) return false;
         if (board[x][y] != move.get_symbol()) return false;
 
@@ -49,16 +54,16 @@ namespace pyramid_ttt{
     bool PyramidBoard::has_three(char s) const {
         const int dirs[4][2] = { {0,1}, {1,0}, {1,1}, {1,-1} };
 
-        for (int i = 0; i < rows; ++i)                 
-        for (int j = 0; j < columns; ++j)          
-        for (const auto& d : dirs) {           
-                    int count = 0;                     
-                    for (int k = 0; k < 3; ++k) {      
-                        int x = i + d[0] * k;
-                        int y = j + d[1] * k;
-                        if (in_bounds(x, y) && board[x][y] == s) ++count;
-                    }
-                    if (count == 3) return true;   
+        for (int i = 0; i < rows; ++i)                
+        for (int j = 0; j < columns; ++j)         
+        for (const auto& d : dirs) {          
+             int count = 0;                     // how many of my symbol did I find?
+             for (int k = 0; k < 3; ++k) {      // walk 3 cells: k = 0, 1, 2
+                int x = i + d[0] * k;          // row of the k-th cell
+                int y = j + d[1] * k;          // column of the k-th cell
+                 if (in_bounds(x, y) && board[x][y] == s) ++count;
+             }
+                if (count == 3) return true;       // all 3 cells are mine
                 }
         return false;
     }
@@ -68,7 +73,7 @@ namespace pyramid_ttt{
     }
 
     bool PyramidBoard::is_draw(const Player<char>& player) const {
-        return n_moves == Total_Squares && !is_win(player);   
+        return n_moves == Total_Squares && !is_win(player);   // all 9 squares are full and nobody won
     }
 
     std::vector<Move<char>> PyramidBoard::get_valid_moves(char symbol) const {
@@ -80,8 +85,52 @@ namespace pyramid_ttt{
         return moves;
     }
 
+    // ============================== PyramidUI ==============================
 
     PyramidUI::PyramidUI() : ConsoleUI<char>(3) {}
+
+    void PyramidUI::display_board_matrix(const std::vector<std::vector<char>>& matrix) const {
+        if (matrix.empty() || matrix[0].empty()) return;
+
+        const int margin = 4;                                 
+        int rows = static_cast<int>(matrix.size());
+        int cols = static_cast<int>(matrix[0].size());
+
+        std::string header(margin + 4 * cols + 1, ' ');
+        for (int j = 0; j < cols; ++j)
+            header[margin + 4 * j + 2] = static_cast<char>('0' + j);
+        std::cout << "\n" << header << "\n";
+
+        std::string border;
+        for (int i = 0; i < rows; ++i) {
+            // first and last column of this row that really belong to the pyramid
+            int first = -1, last = -1;
+            for (int j = 0; j < cols; ++j)
+                if (matrix[i][j] != ' ') {
+                    if (first < 0) first = j;
+                    last = j;
+                }
+            if (first < 0) continue;
+
+            border = std::string(margin + 4 * first, ' ');
+            for (int j = first; j <= last; ++j) border += "+---";
+            border += "+";
+            std::cout << border << "\n";
+
+            std::string line(margin, ' ');
+            line[margin - 2] = static_cast<char>('0' + i);      
+            line += std::string(4 * first, ' ');
+            for (int j = first; j <= last; ++j) {
+                char ch = (matrix[i][j] == '.') ? ' ' : matrix[i][j];   
+                line += "| ";
+                line += ch;
+                line += " ";
+            }
+            line += "|";
+            std::cout << line << "\n";
+        }
+        std::cout << border << "\n" << std::endl;              
+    }
 
     std::array<std::shared_ptr<Player<char>>, 2> PyramidUI::setup_players() {
         std::array<std::shared_ptr<Player<char>>, 2> players;
@@ -113,7 +162,7 @@ namespace pyramid_ttt{
                 players[i] = std::make_shared<Player<char>>(name, symbols[i], PlayerType::HUMAN);
         }
 
-        display_message("\nThe pyramid squares are the dots:  row 0 -> column 2  |  row 1 -> columns 1 to 3  |  row 2 -> columns 0 to 4");
+        display_message("\nRow 0 has column 2  |  Row 1 has columns 1 to 3  |  Row 2 has columns 0 to 4");
         return players;
     }
 

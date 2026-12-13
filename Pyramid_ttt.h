@@ -5,31 +5,39 @@
 #include <optional>
 #include <string>
 #include <vector>
+
 namespace pyramid_ttt {
+
     class PyramidBoard : public bgf::Board<char> {
     private:
         static constexpr char Empty_Cell = '.';    
-        static constexpr char Unused_Cell = ' ';    
-        static constexpr int Total_Squares = 9;     
+        static constexpr char Unused_Cell = ' ';    // a place of the 3x5 grid that is NOT part of the pyramid
+        static constexpr int Total_Squares = 9;     // 1 + 3 + 5
 
         bool is_pyramid_square(int x, int y) const; 
         bool has_three(char s) const;               
 
     public:
         PyramidBoard();
+
         bool update_board(const bgf::Move<char>& move) override;
         bool is_win(const bgf::Player<char>& player) const override;
         bool is_draw(const bgf::Player<char>& player) const override;
         std::vector<bgf::Move<char>> get_valid_moves(char symbol) const override;
 
+        // needed by the Smart AI
         bool undo_move(const bgf::Move<char>& move) override;
         std::unique_ptr<bgf::Board<char>> clone() const override;
     };
 
-
+    // ======================== UI (console input/output) ========================
     class PyramidUI : public bgf::ConsoleUI<char> {
     public:
         PyramidUI();
+
+        // Draws the board as a real pyramid (boxes only for the pyramid squares)
+        void display_board_matrix(const std::vector<std::vector<char>>& matrix) const override;
+
         std::array<std::shared_ptr<bgf::Player<char>>, 2> setup_players() override;
         std::optional<bgf::Move<char>> get_human_move(const bgf::Player<char>& player) override;
     };
