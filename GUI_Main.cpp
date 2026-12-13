@@ -99,6 +99,7 @@ static void onClick(HWND hwnd, int id) {
     case BTN_MENU:
         A.session.reset();
         A.screen = Screen::Menu;
+        A.dictOpen = false;
         break;
     
     case BTN_THEME0: case BTN_THEME1: case BTN_THEME2: case BTN_THEME3: case BTN_THEME4: case BTN_THEME5:   // تبديل الثيم
@@ -106,6 +107,9 @@ static void onClick(HWND hwnd, int id) {
         refreshEditBrush();                         // لون خانة الاسم يتبع الثيم
         break;
     case BTN_SOUND:       A.sound = !A.sound;          break;   // تشغيل/إيقاف الصوت
+
+    case BTN_DICT:       A.dictOpen = true; A.dictScroll = 0; A.dictFilter.clear(); break;
+    case BTN_DICT_CLOSE: A.dictOpen = false; break;
 
     default:
         if (id >= CARD_BASE && id < CARD_BASE + 100) {      // كارت لعبة: نفتح المقدمة
@@ -199,6 +203,8 @@ static void paintAll(HWND hwnd, HDC hdc) {
         }
         if (A.introOpen && A.screen == Screen::Menu) drawIntro(g);   // المقدمة فوق المنيو
 
+        if (A.dictOpen && A.screen == Screen::Game) drawDict(g);
+
     }
     BitBlt(hdc, 0, 0, cw, ch, mem, 0, 0, SRCCOPY);
     SelectObject(mem, old);
@@ -246,13 +252,12 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         layoutEdits();
         return 0;
 
-    case WM_CTLCOLOREDIT: {                    // ألوان خانة الكتابة (نص أبيض على خلفية الثيم)
+    case WM_CTLCOLOREDIT:{                    // ألوان خانة الكتابة (نص أبيض على خلفية الثيم)
         HDC dc = (HDC)wp;
         SetTextColor(dc, themeRGB(TH().text));
         SetBkColor(dc, themeRGB(TH().field));
         return (LRESULT)A.editBrush;
     }
-
 
     case WM_GETMINMAXINFO: {
         RECT r = { 0, 0, 760, 480 };
@@ -284,7 +289,19 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         onClick(hwnd, hitTest((float)(short)LOWORD(lp), (float)(short)HIWORD(lp)));
         return 0;
 
-    case WM_KEYDOWN:                    // ESC: رجوع / إغلاق المقدمة، وأرقام 1-9 للعبة Numerical       
+    case WM_KEYDOWN:      
+    
+        if (A.dictOpen) {
+            if      (wp == VK_ESCAPE) A.dictOpen = false;
+            else if (wp == VK_DOWN)   A.dictScroll += 1;
+            else if (wp == VK_UP)     A.dictScroll -= 1;
+            else if (wp == VK_NEXT)   A.dictScroll += 10;
+            else if (wp == VK_PRIOR)  A.dictScroll -= 10;
+            if (A.dictScroll < 0) A.dictScroll = 0;
+            InvalidateRect(hwnd, nullptr, FALSE);
+            return 0;
+        }
+
         if (A.screen == Screen::Game && A.session && wp >= '1' && wp <= '9') {
             if (auto* ns = dynamic_cast<NumericalSession*>(A.session.get())) {
                 ns->set_pending_number((int)(wp - '0'));
@@ -299,10 +316,21 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         }
         return 0;
 
-        case WM_CHAR:                              // Word: كتابة حرف
+    case WM_CHAR:                              // Word: كتابة حرف
+
+        if (A.dictOpen) {
+            if (wp == 8) { if (!A.dictFilter.empty()) A.dictFilter.pop_back(); }
+            else if (((wp >= 'a' && wp <= 'z') || (wp >= 'A' && wp <= 'Z')) && A.dictFilter.size() < 3)
+                A.dictFilter += (wchar_t)std::toupper((int)wp);
+            A.dictScroll = 0;
+            InvalidateRect(hwnd, nullptr, FALSE);
+            return 0;
+        }
+
         if (A.screen == Screen::Game && A.session && A.session->key_char((char)wp))
             InvalidateRect(hwnd, nullptr, FALSE);
         return 0;
+
 
     case WM_DESTROY:
         KillTimer(hwnd, TIMER_AI);
@@ -310,8 +338,18 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         if (A.editFont) DeleteObject(A.editFont);
         if (A.editBrush) DeleteObject(A.editBrush);
         return 0;
+
+    case WM_MOUSEWHEEL:
+        if (A.dictOpen) {
+            A.dictScroll -= (GET_WHEEL_DELTA_WPARAM(wp) / WHEEL_DELTA) * 2;
+            if (A.dictScroll < 0) A.dictScroll = 0;
+            InvalidateRect(hwnd, nullptr, FALSE);
+            return 0;
+        }
+        break;
     }
     return DefWindowProcW(hwnd, msg, wp, lp);
+
 }
 
 int WINAPI WinMain(HINSTANCE hInst, HINSTANCE, LPSTR, int nShow) {

@@ -27,6 +27,8 @@ struct GameInfo {
     Icon icon;
     bool has_ai;
     SessionFactory create;
+    bool xo_symbols = true;        // false = اللعبة مش بتستخدم X/O
+    std::string setup_hint;        // سطر شرح بيظهر في الإعداد وفي اللعب (اختياري)
     bool playable() const { return static_cast<bool>(create); }
 };
 inline const std::vector<GameInfo>& all_games() {
@@ -49,8 +51,9 @@ inline const std::vector<GameInfo>& all_games() {
         
         { "Word Tic-Tac-Toe", "Letters on the loose",
           "Place letters and spell words to win. Bring your vocabulary!",
-          Icon::Word, true, create_word },
-
+          Icon::Word, true, create_word, false,
+          "Type a letter on your keyboard, then click a cell. First to spell a 3-letter word wins!" },
+          
         { "Misere Tic-Tac-Toe", "Win by NOT winning",
           "Plot twist: make three in a row and you LOSE! Dodge the line, stay sneaky, and watch your rival fall for it.",
           Icon::Misere, true, create_misere },

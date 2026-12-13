@@ -33,10 +33,13 @@ public:
     virtual char player_symbol(int index) const = 0;
     virtual int winner_index() const = 0; 
     virtual std::vector<CellPos> highlight() const { return {}; }
+    virtual char picked_letter() const { return 0; }  
     virtual bool cell_visible(int r, int c) const { (void)r; (void)c; return true; }
     virtual bool cell_clickable(int r, int c) const { return cell_text(r, c).empty(); }
     virtual std::vector<CellPos> selected_cells() const { return {}; }
-    virtual bool key_char(char c) { (void)c; return false; }  
+    virtual bool key_char(char c) { (void)c; return false; } 
+    virtual int cell_owner(int r, int c) const { return -1; }
+    
 };
 class CharSession : public GameSession {
     std::shared_ptr<bgf::Board<char>> board;

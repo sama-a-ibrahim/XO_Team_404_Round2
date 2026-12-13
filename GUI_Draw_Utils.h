@@ -124,3 +124,22 @@ static void drawO(G::Graphics& g, float cx, float cy, float r, G::Color c, float
     g.DrawEllipse(&glow, cx - r, cy - r, 2 * r, 2 * r);
     g.DrawEllipse(&p, cx - r, cy - r, 2 * r, 2 * r);
 }
+
+static void drawLetter(G::Graphics& g, const std::wstring& s, G::RectF cell, float size, G::Color c) {
+    G::GraphicsPath path;
+    G::StringFormat sf;
+    sf.SetAlignment(G::StringAlignmentCenter);
+    sf.SetLineAlignment(G::StringAlignmentCenter);
+    path.AddString(s.c_str(), -1, g_headFam.get(), G::FontStyleBold, size, cell, &sf);
+
+    // توهج ناعم (نفس أسلوب drawX/drawO)
+    G::Pen glow(G::Color((BYTE)(c.GetA() * 0.2f), c.GetR(), c.GetG(), c.GetB()), 9.f);
+    glow.SetLineJoin(G::LineJoinRound);
+    g.DrawPath(&glow, &path);
+
+    // الحرف نفسه بلون اللاعب
+    G::SolidBrush b(c);
+    g.FillPath(&b, &path);
+    G::Pen edge(c, 2.f); edge.SetLineJoin(G::LineJoinRound);
+    g.DrawPath(&edge, &path);
+}
