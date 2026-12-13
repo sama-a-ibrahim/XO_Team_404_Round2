@@ -1,4 +1,3 @@
-#pragma once
 #include"FourXFour_ttt.h"
 #include"FourXFour_ttt_AI.h"
 #include<cctype>

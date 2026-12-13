@@ -1,6 +1,7 @@
 #pragma once
 #include "Game_Session.h"
 #include "Misere_GUI.h"
+#include"FourXFour_GUI.h"
 
 #include <functional>
 #include <memory>
@@ -53,7 +54,7 @@ inline const std::vector<GameInfo>& all_games() {
 
         { "4x4 Tic-Tac-Toe", "Bigger board, bigger plans",
           "More room, more moves, more trouble.",
-          Icon::Grid4X4, true, nullptr },
+          Icon::Grid4X4, true, create_four_x_four },
 
         { "Pyramid Tic-Tac-Toe", "Climb to the top",
           "A pyramid board. Build your way up and out-think your rival.",
