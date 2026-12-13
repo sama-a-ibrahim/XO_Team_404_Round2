@@ -298,7 +298,7 @@ namespace sus {
 
     char SUSConsoleUI::prompt_first_player_letter() {
         char letter = ' ';
-        std::cout << "Choose fixed letter for Player 1 (S or U): ";
+        std::cout << "Choose your letter (S or U): ";
         while (!(std::cin >> letter) ||
                (std::toupper(static_cast<unsigned char>(letter)) != 'S' &&
                 std::toupper(static_cast<unsigned char>(letter)) != 'U')) {
@@ -327,26 +327,44 @@ namespace sus {
         bgf::ConsoleUI<char>::display_board_matrix(matrix);
     }
 
-    std::array<std::shared_ptr<bgf::Player<char>>, 2> SUSConsoleUI::setup_players() {
-        std::string n1 = prompt_player_name("Player 1");
-        bgf::PlayerType t1 = prompt_player_type("Player 1");
-
-        std::string n2 = prompt_player_name("Player 2");
-        bgf::PlayerType t2 = prompt_player_type("Player 2");
-
+        std::array<std::shared_ptr<bgf::Player<char>>, 2> SUSConsoleUI::setup_players() {
+        
         p1_letter = prompt_first_player_letter();
         p2_letter = (p1_letter == 'S') ? 'U' : 'S';
-        std::cout << "Player 2 is automatically assigned '" << p2_letter << "'.\n";
 
-        auto make_p = [this](const std::string& name, char sym, bgf::PlayerType type, char letter)
-            -> std::shared_ptr<bgf::Player<char>> {
-            if (type == bgf::PlayerType::AI) {
-                return std::make_shared<SUSAIPlayer>(name, sym, p1_letter, p2_letter);
-            }
-            return std::make_shared<SUSFixedPlayer>(name, sym, type, letter);
-        };
+        
+        std::cout << "\nChoose your opponent:\n"
+                  << "1. Human\n"
+                  << "2. Random Computer\n"
+                  << "3. Smart AI\n> ";
+        int choice = 0;
+        while (!(std::cin >> choice) || choice < 1 || choice > 3) {
+            std::cin.clear();
+            std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+            std::cout << "Invalid choice. Enter 1, 2, or 3: ";
+        }
 
-        return { make_p(n1, '1', t1, p1_letter), make_p(n2, '2', t2, p2_letter) };
+        
+        std::string my_name = prompt_player_name("your");
+        std::shared_ptr<bgf::Player<char>> me =
+            std::make_shared<SUSFixedPlayer>(my_name, '1', bgf::PlayerType::HUMAN, p1_letter);
+
+        std::shared_ptr<bgf::Player<char>> opponent;
+        if (choice == 1) {
+            std::string opp_name = prompt_player_name("Player 2");
+            opponent = std::make_shared<SUSFixedPlayer>(opp_name, '2', bgf::PlayerType::HUMAN, p2_letter);
+        }
+        else if (choice == 2) {
+            opponent = std::make_shared<SUSFixedPlayer>("Computer", '2', bgf::PlayerType::RANDOM, p2_letter);
+        }
+        else {
+            opponent = std::make_shared<SUSAIPlayer>("Smart AI", '2', p1_letter, p2_letter);
+        }
+
+        std::cout << "You are Player 1 with letter '" << p1_letter
+                  << "' and you play first. Your opponent uses '" << p2_letter << "'.\n";
+
+        return { me, opponent };
     }
 
     std::optional<bgf::Move<char>> SUSConsoleUI::get_human_move(const bgf::Player<char>& player) {
