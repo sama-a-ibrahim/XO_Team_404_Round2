@@ -66,9 +66,3 @@ MemoryAIPlayer::MemoryAIPlayer(std::string name, char symbol)
 
       return valid [std::uniform_int_distribution<int>(0, (int)valid.size() - 1)(rng)];
 }
-
-
-    
-         
-
-    

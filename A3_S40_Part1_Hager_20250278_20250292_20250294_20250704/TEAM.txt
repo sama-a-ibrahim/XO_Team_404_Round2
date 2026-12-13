@@ -1,0 +1,31 @@
+SECTION: S40
+
+ZIP_FILE:      CS213_A3_Part1_S40_20250278_20250292_20250294_20250704.zip
+
+ID1:           20250278
+NAME1:         Saja Ahmed Mohamed
+FILES1:        Numerical Tic_Tac_Toe header file
+               Numerical Tic_Tac_Toe CPP file
+               Numerical Tic_Tac_Toe Console UI documentation
+
+ID2:           20250292
+NAME2:         Selwan Ayman Mustafa
+FILES2:        UML diagram for Framework and XO Classes
+               Memory Tic_Tac_Toe header file
+               Memory Tic_Tac_Toe CPP file
+               Numerical Tic_Tac_Toe Game logic documentation
+
+ID3:           20250294
+NAME3:         Sama Ahmed Ibrahim
+FILES3:        Documentation of Game Framework design 
+               Numerical Tic_Tac_Toe Console UI header File
+               Numerical Tic_Tac_Toe Console UI CPP File
+               Memory Tic_Tac_Toe Game Logic Documentation
+
+ID4:           20250704
+NAME4:         Nada Mohamed Refaat
+FILES4:        Memory Tic_Tac_Toe Console UI header File
+               Memory Tic_Tac_Toe Console UI CPP File
+               Numerical Tic_Tac_Toe Game Logic Documentation
+
+GITHUB:        https://github.com/sama-a-ibrahim/XO_Team_404_Round2
