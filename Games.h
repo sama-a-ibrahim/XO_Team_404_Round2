@@ -73,7 +73,7 @@ inline const std::vector<GameInfo>& all_games() {
 
         { "Infinity Tic-Tac-Toe", "The game that never ends",
           "Old marks fade as new ones land. Keep going, it is a loop!",
-          Icon::Infinity, false, create_infinity },
+          Icon::Infinity, true, create_infinity },
 
         { "Memory Tic-Tac-Toe", "Trust your brain, not your eyes",
           "Your marks vanish after you place them. How good is your memory, really?",
