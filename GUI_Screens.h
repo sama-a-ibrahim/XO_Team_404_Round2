@@ -322,16 +322,19 @@ static void drawGame(G::Graphics& g) {
     int R = s.rows(), Cc = s.cols(), n = max(R, Cc);
     float pad = 14, gap = (n > 3) ? 6.f : 8.f;
     float cs = (400 - 2 * pad - gap * (n - 1)) / n;
+    float ox = (400 - 2 * pad - (Cc * cs + (Cc - 1) * gap)) / 2.f;
+    float oy = (400 - 2 * pad - (R * cs + (R - 1) * gap)) / 2.f;
     auto cellRect = [&](int r, int c) {
-        return G::RectF(b.X + pad + c * (cs + gap), b.Y + pad + r * (cs + gap), cs, cs);
-    };
+    return G::RectF(b.X + pad + ox + c * (cs + gap), b.Y + pad + oy + r * (cs + gap), cs, cs);
+};
     bool canClick = !s.is_over() && s.current_is_human();     // الإنسان بس هو اللي يضغط
     for (int r = 0; r < R; ++r)
         for (int c = 0; c < Cc; ++c) {
+            if (!s.cell_visible(r, c)) continue; 
             G::RectF cr = cellRect(r, c);
             std::string txt = s.cell_text(r, c);              // اللي في الخانة (من get_display_matrix)
             int id = CELL_BASE + r * Cc + c;
-            bool clickable = canClick && txt.empty();         // الخانة الفاضية بس
+            bool clickable = canClick && s.cell_clickable(r, c);   
             if (clickable) A.hits.push_back({ cr, id });
             bool hv = clickable && A.hover == id;
             G::SolidBrush cb(C(0xFFFFFF, hv ? 30 : 10)); fillRR(g, cr, 14, &cb);
@@ -340,6 +343,12 @@ static void drawGame(G::Graphics& g) {
             if (txt == "X") drawX(g, mcx, mcy, cs * 0.26f, C(t.xc), cs * 0.085f);
             else if (txt == "O") drawO(g, mcx, mcy, cs * 0.28f, C(t.oc), cs * 0.085f);
             else if (!txt.empty()) text(g, W(txt), cs * 0.5f, true, C(0xFFFFFF), cr, 1, 1, true);   // أي رمز تاني (حرف/رقم)
+        }
+
+        for (auto& sc : s.selected_cells()) {
+        G::RectF sr = cellRect(sc.first, sc.second);
+        glowRR(g, sr, 14, C(t.accent, 150), 3);
+        strokeRR(g, sr, 14, C(t.hot2, 255), 3.f);
         }
 
     // ---- خط الفوز ----

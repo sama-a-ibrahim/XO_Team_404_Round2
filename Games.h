@@ -2,6 +2,7 @@
 #include "Game_Session.h"
 #include "Misere_GUI.h"
 #include"FourXFour_GUI.h"
+#include"Pyramid_ttt_GUI.h"
 
 #include <functional>
 #include <memory>
@@ -58,7 +59,7 @@ inline const std::vector<GameInfo>& all_games() {
 
         { "Pyramid Tic-Tac-Toe", "Climb to the top",
           "A pyramid board. Build your way up and out-think your rival.",
-          Icon::Pyramid, true, nullptr },
+          Icon::Pyramid, true, create_pyramid },
 
         { "Numerical Tic-Tac-Toe", "Numbers instead of X and O",
           "Math nerds, rise up! Play with numbers and chase the winning sum.",
