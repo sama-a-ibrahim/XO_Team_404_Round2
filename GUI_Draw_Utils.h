@@ -7,6 +7,7 @@
 #include <vector>
 #include <cmath>
 
+
 static std::wstring W(const std::string& s) {
     if (s.empty()) return L"";
     int n = MultiByteToWideChar(CP_UTF8, 0, s.c_str(), -1, nullptr, 0);
