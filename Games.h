@@ -3,7 +3,9 @@
 #include "Misere_GUI.h"
 #include"FourXFour_GUI.h"
 #include"Pyramid_ttt_GUI.h"
-
+#include "FourInARow_GUI.h"
+#include "SUS_GUI.h"
+#include "Numerical_GUI.h"
 #include <functional>
 #include <memory>
 #include <string>
@@ -31,11 +33,11 @@ inline const std::vector<GameInfo>& all_games() {
 
         { "SUS", "Spell it, score it",
           "Drop S and U letters and form S-U-S to grab points. Super sus!",
-          Icon::SUS, false, nullptr },
+          Icon::SUS, true, create_sus },
 
         { "Four in a Row", "Drop it like it is hot",
           "Drop discs and connect four before your rival does.",
-          Icon::FourInRow, true, nullptr },
+          Icon::FourInRow, true, create_four_in_a_row },
         
         { "5x5 Tic-Tac-Toe", "The big one",
           "A roomy 5x5 board. Plan ahead or get out-planned.",
@@ -63,7 +65,7 @@ inline const std::vector<GameInfo>& all_games() {
 
         { "Numerical Tic-Tac-Toe", "Numbers instead of X and O",
           "Math nerds, rise up! Play with numbers and chase the winning sum.",
-          Icon::Numerical, true, nullptr },
+          Icon::Numerical, true, create_numerical },
 
         { "Infinity Tic-Tac-Toe", "The game that never ends",
           "Old marks fade as new ones land. Keep going, it is a loop!",
