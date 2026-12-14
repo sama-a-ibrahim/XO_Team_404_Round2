@@ -63,7 +63,7 @@ static void drawMenu(G::Graphics& g) {
     const Theme& t = TH();
     roundIconButton(g, BTN_BACK, G::RectF(48, 40, 48, 48));
     text(g, L"CHOOSE A GAME", 28, true, C(t.text), G::RectF(116, 40, 500, 48), 0, 1, true);
-    text(g, L"Pick a game to start. Games marked Coming Soon unlock as we finish them.", 14, false, C(t.muted),
+    text(g, L"Every board has a secret. Pick one and find out.", 14, false, C(t.muted),
          G::RectF(48, 96, 800, 24), 0, 1);
 
     // كبسولة "كام لعبة جاهزة"
@@ -119,10 +119,19 @@ static void drawIntro(G::Graphics& g) {
     drawIcon(g, TH(), gi.icon, 550 - 44, 152, 88, false);
     text(g, upper(W(gi.name)), 22, true, C(t.text), G::RectF(310, 252, 480, 36), 1, 1, true);
     text(g, W(gi.tagline), 14, true, C(t.accent), G::RectF(310, 290, 480, 24));
-    text(g, W(gi.intro), 15, false, C(t.text, 235), G::RectF(340, 326, 420, 90), 1, 0, false, true);
 
-    std::wstring modes = gi.has_ai ? L"Human  \u00B7  Random  \u00B7  Smart AI" : L"Human  \u00B7  Random";
-    chip(g, modes, G::RectF(550 - 120, 424, 240, 28), C(t.accent, 25), C(t.accent, 140), C(t.accent), 12);
+    text(g, W(gi.intro), 14, false, C(t.text, 235), G::RectF(330, 318, 440, 28), 1, 1);
+
+    if (!gi.how_to.empty()) {
+        text(g, L"HOW TO PLAY", 11, true, C(t.accent), G::RectF(310, 352, 480, 18), 1, 1, true);
+        for (size_t k = 0; k < gi.how_to.size() && k < 3; ++k) {
+            float y = 374.f + k * 24.f;
+            G::RectF badge(348, y + 2, 20, 20);
+            gradRR(g, badge, 10, C(t.accent2), C(t.accent), true);
+            text(g, std::to_wstring(k + 1), 12, true, C(0x0F0A26), badge, 1, 1, true);
+            text(g, W(gi.how_to[k]), 13, false, C(t.text, 235), G::RectF(378, y, 420, 24), 0, 1);
+        }
+    }
 
     button(g, BTN_INTRO_GO, G::RectF(325, 474, 270, 54), L"Let's play!", S_HOT, 18);
     button(g, BTN_INTRO_CLOSE, G::RectF(612, 474, 163, 54), L"Not now", S_GHOST, 16);
