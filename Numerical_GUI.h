@@ -28,7 +28,6 @@ public:
           engine(std::make_unique<bgf::GameEngine<int>>(num_board, players)) {
         refresh_pending();
     }
-
     
     bool set_pending_number(int n) {
         if (is_over() || !current_is_human()) return false;
@@ -36,6 +35,14 @@ public:
             if (a == n) { pending = n; return true; }
         return false;
     }
+
+    std::vector<int> pool_numbers(int player) const override {
+    return player == 0 ? std::vector<int>{1,3,5,7,9} : std::vector<int>{2,4,6,8};
+    }
+    
+    bool number_used(int n) const override { return num_board->is_number_used(n); }
+    int  pending_number() const override { return pending; }
+    bool set_number(int n) override { return set_pending_number(n); }
 
     int rows() const override { return engine->get_board().get_rows(); }
     int cols() const override { return engine->get_board().get_columns(); }
@@ -91,7 +98,20 @@ public:
         return (s == bgf::GameStatus::WIN) ? cur : 1 - cur;
     }
 
-    std::vector<CellPos> highlight() const override { return {}; }
+    std::vector<CellPos> highlight() const override {
+        if (engine->get_status() != bgf::GameStatus::WIN &&
+            engine->get_status() != bgf::GameStatus::LOSE) return {};
+        const auto m = engine->get_board().get_display_matrix();
+        const CellPos L[8][3] = {
+            {{0,0},{0,1},{0,2}}, {{1,0},{1,1},{1,2}}, {{2,0},{2,1},{2,2}},
+            {{0,0},{1,0},{2,0}}, {{0,1},{1,1},{2,1}}, {{0,2},{1,2},{2,2}},
+            {{0,0},{1,1},{2,2}}, {{0,2},{1,1},{2,0}} };
+        for (const auto& ln : L) {
+            int a = m[ln[0].first][ln[0].second], b = m[ln[1].first][ln[1].second], c = m[ln[2].first][ln[2].second];
+            if (a && b && c && a + b + c == 15) return { ln[0], ln[1], ln[2] };
+        }
+        return {};
+    }
 };
 
 inline std::unique_ptr<GameSession> create_numerical(const PlayerSetup& a, const PlayerSetup& b) {

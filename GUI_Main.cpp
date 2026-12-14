@@ -117,15 +117,21 @@ static void onClick(HWND hwnd, int id) {
             A.introOpen = true;
             }
             else if (id >= SEG_BASE && id < SEG_BASE + 30) {  // اختيار نوع اللاعب
-            int pl = (id - SEG_BASE) / 10, ty = (id - SEG_BASE) % 10;
-            bgf::PlayerType old = A.ps[pl].type, now = segType(ty);
-            if (old != now) {
-                std::wstring cur = readEdit(pl);            // لو الاسم لسه افتراضي نغيّره مع النوع
-                if (cur.empty() || cur == defaultName(pl, old))
-                    SetWindowTextW(A.edit[pl], defaultName(pl, now).c_str());
-                A.ps[pl].type = now;
+                int pl = (id - SEG_BASE) / 10, ty = (id - SEG_BASE) % 10;
+                bgf::PlayerType old = A.ps[pl].type, now = segType(ty);
+                if (old != now) {
+                    std::wstring cur = readEdit(pl);            // لو الاسم لسه افتراضي نغيّره مع النوع
+                    if (cur.empty() || cur == defaultName(pl, old))
+                        SetWindowTextW(A.edit[pl], defaultName(pl, now).c_str());
+                    A.ps[pl].type = now;
+                }
             }
-            } else if (id >= CELL_BASE && A.session) {          // خانة في اللوح
+
+            else if (id >= NUM_BASE && id < NUM_BASE + 10 && A.session) {
+                A.session->set_number(id - NUM_BASE);
+            }
+
+            else if (id >= CELL_BASE && A.session) {          // خانة في اللوح
                 int k = id - CELL_BASE, Cc = A.session->cols();
                 if (A.session->human_click(k / Cc, k % Cc)) { beep(false); afterMove(); }
             }

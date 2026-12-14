@@ -329,6 +329,7 @@ static void scoreCard(G::Graphics& g, int idx, G::RectF r) {
     bool sus = (all_games()[A.selGame].icon == Icon::SUS);
     G::Color nc = C(t.text);
     if (sus) nc = (s.player_symbol(idx) == 'S') ? C(t.xc) : C(t.oc);
+    else if (all_games()[A.selGame].icon == Icon::Numerical) nc = (idx == 0 ? C(t.xc) : C(t.oc));
     else if (!xo) nc = (idx == 0 ? C(t.xc) : C(t.oc));
     text(g, nm, 15, true, nc, G::RectF(r.X + 8, r.Y + 12, r.Width - 16, 26));
     text(g, std::to_wstring(A.score[idx]), 58, true, C(t.text), G::RectF(r.X, r.Y + 42, r.Width, 66), 1, 1, true);
@@ -399,6 +400,11 @@ static void drawGame(G::Graphics& g) {
             else if (xo && txt == "O") drawO(g, mcx, mcy, cs * 0.28f, C(t.oc), cs * 0.085f);
             else if (sus && txt == "S") drawS(g, mcx, mcy, cs * 0.24f, C(t.xc), cs * 0.085f);
             else if (sus && txt == "U") drawU(g, mcx, mcy, cs * 0.24f, C(t.oc), cs * 0.085f);
+
+            else if (gi.icon == Icon::Numerical && !txt.empty()) {
+                int n = std::atoi(txt.c_str());
+                drawLetter(g, W(txt), cr, cs * 0.62f, (n % 2 == 1) ? C(t.xc) : C(t.oc));   // فردي = لاعب 1، زوجي = لاعب 2
+            }
             else if (!txt.empty()) {
                 if (!xo) {
                     int ow = s.cell_owner(r, c);
@@ -428,7 +434,7 @@ static void drawGame(G::Graphics& g) {
         p.SetStartCap(G::LineCapRound); p.SetEndCap(G::LineCapRound);
         g.DrawLine(&glow, x1, y1, x2, y2); g.DrawLine(&p, x1, y1, x2, y2);
     }
-    
+
     // ---- شريط الحالة ----
     G::RectF pill(310, 504, 480, 44);
     std::wstring msg;
@@ -449,6 +455,33 @@ static void drawGame(G::Graphics& g) {
         strokeRR(g, pill, 22, C(t.line, 200), 2.f);
     }
     text(g, msg, 14, true, C(s.is_over() ? t.onHot : t.text), pill);
+
+        if (gi.icon == Icon::Numerical) {
+        for (int pl = 0; pl < 2; ++pl) {
+            auto pool = s.pool_numbers(pl);
+            float px = (pl == 0) ? 90.f : 790.f;
+            text(g, L"Your numbers", 13, true, C(pl == 0 ? t.xc : t.oc), G::RectF(px, 298, 220, 22));
+            for (size_t k = 0; k < pool.size(); ++k) {
+                int n = pool[k];
+                float bx = px + (k % 3) * 74.f, by = 326.f + (k / 3) * 64.f;
+                G::RectF nb(bx, by, 68, 56);
+                bool used = s.number_used(n);
+                bool mine = (s.current_index() == pl) && s.current_is_human() && !s.is_over();
+                bool chosen = mine && s.pending_number() == n;
+                int id = NUM_BASE + n;
+                if (mine && !used) A.hits.push_back({ nb, id });
+                G::Color col = C(pl == 0 ? t.xc : t.oc, used ? 60 : 255);
+                G::SolidBrush bb(C(t.field, used ? 100 : 200)); fillRR(g, nb, 12, &bb);
+                strokeRR(g, nb, 12, chosen ? C(t.accent, 255) : C(t.line, used ? 60 : 150), chosen ? 3.f : 1.5f);
+                drawLetter(g, std::to_wstring(n), nb, 30.f, col);
+                if (used) {
+                    G::Pen sl(C(t.muted, 170), 2.f);
+                    g.DrawLine(&sl, nb.X + 10, nb.Y + nb.Height - 10, nb.X + nb.Width - 10, nb.Y + 10);
+                }
+            }
+        }
+    }
+
 
     button(g, BTN_RESTART, G::RectF(350, 566, 190, 52), s.is_over() ? L"Next Round" : L"Restart", S_HOT, 16);
     button(g, BTN_MENU, G::RectF(560, 566, 190, 52), L"Main Menu", S_GHOST, 16);

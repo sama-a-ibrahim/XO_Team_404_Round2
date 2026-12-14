@@ -73,7 +73,9 @@ inline const std::vector<GameInfo>& all_games() {
 
         { "Numerical Tic-Tac-Toe", "Numbers instead of X and O",
           "Math nerds, rise up! Play with numbers and chase the winning sum.",
-          Icon::Numerical, true, create_numerical },
+          Icon::Numerical, true, create_numerical, false,
+          "Player 1 plays odd numbers, Player 2 plays even. Make a line that adds up to 15!"
+         },
 
         { "Infinity Tic-Tac-Toe", "The game that never ends",
           "Old marks fade as new ones land. Keep going, it is a loop!",

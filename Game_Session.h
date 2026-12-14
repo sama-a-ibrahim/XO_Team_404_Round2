@@ -39,6 +39,13 @@ public:
             return { h };
         return {};
     }
+
+    virtual std::vector<int> pool_numbers(int player) const { return {}; }
+    virtual bool number_used(int n) const { return false; }
+    virtual int  pending_number() const { return 0; }
+    virtual bool set_number(int n) { return false; }
+
+    
     virtual char picked_letter() const { return 0; }  
     virtual bool cell_visible(int r, int c) const { (void)r; (void)c; return true; }
     virtual bool cell_clickable(int r, int c) const { return cell_text(r, c).empty(); }

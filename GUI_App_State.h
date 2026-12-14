@@ -11,6 +11,7 @@ enum : int {
     BTN_THEME0, BTN_THEME1, BTN_THEME2, BTN_THEME3, BTN_THEME4, BTN_THEME5, BTN_SOUND, BTN_INTRO_GO, BTN_INTRO_CLOSE, BTN_SYM_X, BTN_SYM_O, BTN_DICT, BTN_DICT_CLOSE,
     SEG_BASE = 100,   // + player*10 + type
     CARD_BASE = 200,  // + game index
+    NUM_BASE = 400,
     CELL_BASE = 1000  // + row*cols + col
 };
 struct Hit { G::RectF r; int id; };   // مستطيل قابل للضغط + رقمه
