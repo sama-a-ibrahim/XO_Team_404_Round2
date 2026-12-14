@@ -19,6 +19,7 @@ inline std::unique_ptr<GameSession> create_diamond(const PlayerSetup& a, const P
 
     return std::make_unique<CharSession>(
         std::make_shared<diamond_ttt::DiamondBoard>(),
-        std::array<std::shared_ptr<bgf::Player<char>>, 2>{ make_player(a, symA), make_player(b, symB) }
+        std::array<std::shared_ptr<bgf::Player<char>>, 2>{ make_player(a, symA), make_player(b, symB) },
+        true
     );
 }

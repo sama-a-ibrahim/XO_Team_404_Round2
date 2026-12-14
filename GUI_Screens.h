@@ -416,8 +416,8 @@ static void drawGame(G::Graphics& g) {
         }
 
     // ---- خط الفوز ----
-    auto hl = s.highlight();
-    if (hl.size() >= 2) {
+    for (const auto& hl : s.highlights()) {
+        if (hl.size() < 2) continue;
         G::RectF a = cellRect(hl.front().first, hl.front().second), z = cellRect(hl.back().first, hl.back().second);
         float x1 = a.X + cs / 2, y1 = a.Y + cs / 2, x2 = z.X + cs / 2, y2 = z.Y + cs / 2;
         float dx = x2 - x1, dy = y2 - y1, len = std::sqrt(dx * dx + dy * dy);
@@ -428,7 +428,7 @@ static void drawGame(G::Graphics& g) {
         p.SetStartCap(G::LineCapRound); p.SetEndCap(G::LineCapRound);
         g.DrawLine(&glow, x1, y1, x2, y2); g.DrawLine(&p, x1, y1, x2, y2);
     }
-
+    
     // ---- شريط الحالة ----
     G::RectF pill(310, 504, 480, 44);
     std::wstring msg;
