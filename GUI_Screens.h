@@ -331,13 +331,22 @@ static void drawGame(G::Graphics& g) {
 
     // مقاس الخانة بيتحسب من عدد الصفوف والأعمدة، فنفس الكود يرسم 3x3 و4x4 و5x5
     int R = s.rows(), Cc = s.cols(), n = max(R, Cc);
+    bool isDiamond = (gi.icon == Icon::Diamond && R == Cc);
     float pad = 14, gap = (n > 3) ? 6.f : 8.f;
-    float cs = (400 - 2 * pad - gap * (n - 1)) / n;
+    float cs = isDiamond ? 42.f : (400 - 2 * pad - gap * (n - 1)) / n;
     float ox = (400 - 2 * pad - (Cc * cs + (Cc - 1) * gap)) / 2.f;
     float oy = (400 - 2 * pad - (R * cs + (R - 1) * gap)) / 2.f;
     auto cellRect = [&](int r, int c) {
-    return G::RectF(b.X + pad + ox + c * (cs + gap), b.Y + pad + oy + r * (cs + gap), cs, cs);
-};
+        if (isDiamond) {
+            float stepX = 36.f, stepY = 34.f;
+            float topY = b.Y + (b.Height - (2 * (n - 1) * stepY + cs)) * 0.5f;
+            float cx = b.X + b.Width * 0.5f + (c - r) * stepX;
+            float cy = topY + cs * 0.5f + (r + c) * stepY;
+            return G::RectF(cx - cs * 0.5f, cy - cs * 0.5f, cs, cs);
+        }
+        return G::RectF(b.X + pad + ox + c * (cs + gap), b.Y + pad + oy + r * (cs + gap), cs, cs);
+    };
+    
     bool canClick = !s.is_over() && s.current_is_human();     // الإنسان بس هو اللي يضغط
     for (int r = 0; r < R; ++r)
         for (int c = 0; c < Cc; ++c) {
