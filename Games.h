@@ -11,6 +11,7 @@
 #include "Word_GUI.h"
 #include "Infinity_GUI.h"
 #include"Diamond_GUI.h"
+#include "XO_Game_GUI.h"
 #include <functional>
 #include <memory>
 #include <string>
@@ -36,7 +37,7 @@ inline const std::vector<GameInfo>& all_games() {
     static const std::vector<GameInfo> games = {
         { "Classic XO", "The legend that never gets old",
           "The OG. Three in a row wins, so claim the center and stay sharp!",
-          Icon::Classic_XO, true, nullptr },
+          Icon::Classic_XO, true, create_classic},
 
         { "SUS", "Spell it, score it",
           "Drop S and U letters and form S-U-S to grab points. Super sus!",
