@@ -1,5 +1,10 @@
 #include "GUI_Screens.h"
 
+#include <mmsystem.h>
+#include <vector>
+#include <cmath>
+#pragma comment(lib, "winmm.lib")
+
 #define IDI_APPICON 101
 
 static int hitTest(float px, float py) {
@@ -11,8 +16,52 @@ static int hitTest(float px, float py) {
 // ============================================================================
 //  منطق الجولة والسكور
 
-static void beep(bool win) { if (A.sound) MessageBeep(win ? MB_ICONASTERISK : MB_OK); }
+// بتبني ملف WAV صغير في الذاكرة مرة واحدة بس (نغمات صاعدة كأنها فانفير)
+static const std::vector<unsigned char>& winSoundWav() {
+    static std::vector<unsigned char> wav;
+    if (!wav.empty()) return wav;
 
+    const int SR = 22050;
+    struct Note { double freq; int ms; };
+    const Note notes[] = {
+        {523.25, 110}, {659.25, 110}, {783.99, 110},
+        {1046.50, 110}, {783.99, 90}, {1046.50, 450}
+    };
+
+    std::vector<short> pcm;
+    for (const Note& n : notes) {
+        int len = SR * n.ms / 1000;
+        for (int i = 0; i < len; ++i) {
+            double t = (double)i / SR;
+            double attack = (i < 110) ? i / 110.0 : 1.0;           // بداية ناعمة
+            double decay  = std::pow(1.0 - (double)i / len, 0.7);   // نهاية بتخفت
+            double s = std::sin(2 * 3.14159265358979 * n.freq * t)
+                     + 0.35 * std::sin(2 * 3.14159265358979 * n.freq * 2 * t);  // هارمونك للتحلية
+            pcm.push_back((short)(s * attack * decay * 9000));
+        }
+    }
+
+    auto put32 = [&](unsigned v) { for (int i = 0; i < 4; ++i) wav.push_back((v >> (8 * i)) & 255); };
+    auto put16 = [&](unsigned v) { for (int i = 0; i < 2; ++i) wav.push_back((v >> (8 * i)) & 255); };
+    auto putS  = [&](const char* s) { for (int i = 0; i < 4; ++i) wav.push_back((unsigned char)s[i]); };
+
+    unsigned dataBytes = (unsigned)pcm.size() * 2;
+    putS("RIFF"); put32(36 + dataBytes); putS("WAVE");
+    putS("fmt "); put32(16); put16(1); put16(1); put32(SR); put32(SR * 2); put16(2); put16(16);
+    putS("data"); put32(dataBytes);
+    for (short s : pcm) put16((unsigned short)s);
+    return wav;
+}
+
+static void beep(bool win) {
+    if (!A.sound) return;
+    if (win) PlaySoundW(L"win.wav", nullptr, SND_FILENAME | SND_ASYNC | SND_NODEFAULT);
+    else     MessageBeep(MB_OK);
+}
+static void loseSound() {
+    if (!A.sound) return;
+    PlaySoundW(L"lose.wav", nullptr, SND_FILENAME | SND_ASYNC | SND_NODEFAULT);
+}
 // بتبني لعبة جديدة من اختيارات الإعداد (بتنادي دالة الإنشاء بتاعة اللعبة من Games.h)
 static void startRound() {
     const GameInfo& gi = all_games()[A.selGame];
@@ -22,14 +71,25 @@ static void startRound() {
 
 // بتتنادى بعد كل حركة: لو اللعبة خلصت نحسب السكور مرة واحدة بس
 static void afterMove() {
-    if (A.session && A.session->is_over() && !A.scored) {
+    if (!A.session) return;
+    if (A.session->is_over() && !A.scored) {
         A.scored = true;
         int w = A.session->winner_index();
-        if (w < 0) A.draws++; else A.score[w]++;
-        beep(true);
+        if (w < 0) {
+            A.draws++;
+            beep(false);                                   // تعادل
+        } else {
+            A.score[w]++;
+            bool anyHuman = A.ps[0].type == bgf::PlayerType::HUMAN ||
+                            A.ps[1].type == bgf::PlayerType::HUMAN;
+            if (A.ps[w].type == bgf::PlayerType::HUMAN) beep(true);   // human كسب: احتفال
+            else if (anyHuman) loseSound();                           // الكمبيوتر كسب: حزين
+            else beep(false);                                         // كمبيوتر ضد كمبيوتر
+        }
+    } else {
+        beep(false);   // حركة عادية
     }
 }
-// بتحط الخانتين مكانهم الصح (حسب التكبير) وتظهرهم في شاشة الإعداد بس
 static void layoutEdits() {
     bool show = (A.screen == Screen::Setup) && !A.introOpen;
     int px = std::max(12, (int)(18 * A.scale));
@@ -99,6 +159,7 @@ static void onClick(HWND hwnd, int id) {
     case BTN_MENU:
         A.session.reset();
         A.screen = Screen::Menu;
+        A.dictOpen = false;
         break;
     
     case BTN_THEME0: case BTN_THEME1: case BTN_THEME2: case BTN_THEME3: case BTN_THEME4: case BTN_THEME5:   // تبديل الثيم
@@ -107,23 +168,33 @@ static void onClick(HWND hwnd, int id) {
         break;
     case BTN_SOUND:       A.sound = !A.sound;          break;   // تشغيل/إيقاف الصوت
 
+    case BTN_DICT:       A.dictOpen = true; A.dictScroll = 0; A.dictFilter.clear(); break;
+    case BTN_DICT_CLOSE: A.dictOpen = false; break;
+
     default:
         if (id >= CARD_BASE && id < CARD_BASE + 100) {      // كارت لعبة: نفتح المقدمة
             A.selGame = id - CARD_BASE;
             A.introOpen = true;
             }
             else if (id >= SEG_BASE && id < SEG_BASE + 30) {  // اختيار نوع اللاعب
-            int pl = (id - SEG_BASE) / 10, ty = (id - SEG_BASE) % 10;
-            bgf::PlayerType old = A.ps[pl].type, now = segType(ty);
-            if (old != now) {
-                std::wstring cur = readEdit(pl);            // لو الاسم لسه افتراضي نغيّره مع النوع
-                if (cur.empty() || cur == defaultName(pl, old))
-                    SetWindowTextW(A.edit[pl], defaultName(pl, now).c_str());
-                A.ps[pl].type = now;
+                int pl = (id - SEG_BASE) / 10, ty = (id - SEG_BASE) % 10;
+                bgf::PlayerType old = A.ps[pl].type, now = segType(ty);
+                if (old != now) {
+                    std::wstring cur = readEdit(pl);            // لو الاسم لسه افتراضي نغيّره مع النوع
+                    if (cur.empty() || cur == defaultName(pl, old))
+                        SetWindowTextW(A.edit[pl], defaultName(pl, now).c_str());
+                    A.ps[pl].type = now;
+                }
             }
-            } else if (id >= CELL_BASE && A.session) {          // خانة في اللوح
+
+            else if (id >= NUM_BASE && id < NUM_BASE + 10 && A.session) {
+                A.session->set_number(id - NUM_BASE);
+            }
+
+            else if (id >= CELL_BASE && A.session) {          // خانة في اللوح
                 int k = id - CELL_BASE, Cc = A.session->cols();
-                if (A.session->human_click(k / Cc, k % Cc)) { beep(false); afterMove(); }
+                if (A.session->human_click(k / Cc, k % Cc))
+                    afterMove();
             }
             break;
     }
@@ -179,8 +250,6 @@ static void paintAll(HWND hwnd, HDC hdc) {
         g.TranslateTransform(A.offX, A.offY);
         g.ScaleTransform(A.scale, A.scale);
 
-        G::Pen frame(C(t.accent, 120), 2.f);
-        g.DrawRectangle(&frame, 0.f, 0.f, VW, VH);
         G::FontFamily fam(L"Segoe UI");
         G::Font f(&fam, 40, G::FontStyleBold, G::UnitPixel);
         G::StringFormat sf;
@@ -199,6 +268,8 @@ static void paintAll(HWND hwnd, HDC hdc) {
         }
         if (A.introOpen && A.screen == Screen::Menu) drawIntro(g);   // المقدمة فوق المنيو
 
+        if (A.dictOpen && A.screen == Screen::Game) drawDict(g);
+
     }
     BitBlt(hdc, 0, 0, cw, ch, mem, 0, 0, SRCCOPY);
     SelectObject(mem, old);
@@ -206,6 +277,7 @@ static void paintAll(HWND hwnd, HDC hdc) {
     DeleteDC(mem);
 }
 static const UINT_PTR TIMER_AI = 1;
+static const UINT_PTR TIMER_ANIM = 2;
 static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     switch (msg) {
     case WM_ERASEBKGND:
@@ -226,13 +298,17 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             SendMessageW(A.edit[i], EM_SETLIMITTEXT, 20, 0);   // أقصى طول للاسم 20 حرف
         }
         refreshEditBrush();
-        SetTimer(hwnd, TIMER_AI, 450, nullptr);   // كل 450ms نشوف لو الدور على كمبيوتر
+        SetTimer(hwnd, TIMER_AI, 450, nullptr); 
+        SetTimer(hwnd, TIMER_ANIM, 40, nullptr);
         return 0;
 
     case WM_TIMER:                             // الكمبيوتر (AI / Random) بيلعب هنا
+        if (wp == TIMER_ANIM && A.screen == Screen::Welcome)
+            InvalidateRect(hwnd, nullptr, FALSE);
+    
         if (wp == TIMER_AI && A.screen == Screen::Game && A.session && !A.session->is_over() &&
             !A.session->current_is_human()) {
-            if (A.session->step_ai()) { beep(false); afterMove(); }
+            if (A.session->step_ai()) afterMove(); 
             InvalidateRect(hwnd, nullptr, FALSE);
         }
         return 0;
@@ -246,13 +322,12 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         layoutEdits();
         return 0;
 
-    case WM_CTLCOLOREDIT: {                    // ألوان خانة الكتابة (نص أبيض على خلفية الثيم)
+    case WM_CTLCOLOREDIT:{                    // ألوان خانة الكتابة (نص أبيض على خلفية الثيم)
         HDC dc = (HDC)wp;
         SetTextColor(dc, themeRGB(TH().text));
         SetBkColor(dc, themeRGB(TH().field));
         return (LRESULT)A.editBrush;
     }
-
 
     case WM_GETMINMAXINFO: {
         RECT r = { 0, 0, 760, 480 };
@@ -284,7 +359,19 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         onClick(hwnd, hitTest((float)(short)LOWORD(lp), (float)(short)HIWORD(lp)));
         return 0;
 
-    case WM_KEYDOWN:                    // ESC: رجوع / إغلاق المقدمة، وأرقام 1-9 للعبة Numerical       
+    case WM_KEYDOWN:      
+    
+        if (A.dictOpen) {
+            if      (wp == VK_ESCAPE) A.dictOpen = false;
+            else if (wp == VK_DOWN)   A.dictScroll += 1;
+            else if (wp == VK_UP)     A.dictScroll -= 1;
+            else if (wp == VK_NEXT)   A.dictScroll += 10;
+            else if (wp == VK_PRIOR)  A.dictScroll -= 10;
+            if (A.dictScroll < 0) A.dictScroll = 0;
+            InvalidateRect(hwnd, nullptr, FALSE);
+            return 0;
+        }
+
         if (A.screen == Screen::Game && A.session && wp >= '1' && wp <= '9') {
             if (auto* ns = dynamic_cast<NumericalSession*>(A.session.get())) {
                 ns->set_pending_number((int)(wp - '0'));
@@ -299,19 +386,41 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         }
         return 0;
 
-        case WM_CHAR:                              // Word: كتابة حرف
+    case WM_CHAR:                              // Word: كتابة حرف
+
+        if (A.dictOpen) {
+            if (wp == 8) { if (!A.dictFilter.empty()) A.dictFilter.pop_back(); }
+            else if (((wp >= 'a' && wp <= 'z') || (wp >= 'A' && wp <= 'Z')) && A.dictFilter.size() < 3)
+                A.dictFilter += (wchar_t)std::toupper((int)wp);
+            A.dictScroll = 0;
+            InvalidateRect(hwnd, nullptr, FALSE);
+            return 0;
+        }
+
         if (A.screen == Screen::Game && A.session && A.session->key_char((char)wp))
             InvalidateRect(hwnd, nullptr, FALSE);
         return 0;
 
+
     case WM_DESTROY:
+        KillTimer(hwnd, TIMER_ANIM);
         KillTimer(hwnd, TIMER_AI);
         PostQuitMessage(0);
         if (A.editFont) DeleteObject(A.editFont);
         if (A.editBrush) DeleteObject(A.editBrush);
         return 0;
+
+    case WM_MOUSEWHEEL:
+        if (A.dictOpen) {
+            A.dictScroll -= (GET_WHEEL_DELTA_WPARAM(wp) / WHEEL_DELTA) * 2;
+            if (A.dictScroll < 0) A.dictScroll = 0;
+            InvalidateRect(hwnd, nullptr, FALSE);
+            return 0;
+        }
+        break;
     }
     return DefWindowProcW(hwnd, msg, wp, lp);
+
 }
 
 int WINAPI WinMain(HINSTANCE hInst, HINSTANCE, LPSTR, int nShow) {
@@ -345,6 +454,7 @@ int WINAPI WinMain(HINSTANCE hInst, HINSTANCE, LPSTR, int nShow) {
     g_fonts.clear();          // لازم نمسح الخطوط قبل ما نقفل GDI+
     g_bodyFam.reset();
     g_headFam.reset();
+    for (auto& logo : g_logos) logo.reset();
     G::GdiplusShutdown(token);
     return 0;
 }

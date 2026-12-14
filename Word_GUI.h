@@ -12,6 +12,8 @@ class WordSession : public GameSession {
     char letter = 'A';        
     bool dict_ok = true;
 
+    int owner[3][3] = { {-1,-1,-1},{-1,-1,-1},{-1,-1,-1} };
+
     bool is_word(const std::string& w) const {
         std::string r(w.rbegin(), w.rend());
         return WordDictionary::contains(w) || WordDictionary::contains(r);
@@ -30,18 +32,36 @@ public:
         return ch == ' ' ? std::string() : std::string(1, ch);
     }
 
+    int cell_owner(int r, int c) const override { return owner[r][c]; }
+
     bool human_click(int r, int c) override {
         if (is_over() || !current_is_human()) return false;
-        return engine->submit_move(bgf::Move<char>(r, c, letter));
+        int who = current_index();
+        bool ok = engine->submit_move(bgf::Move<char>(r, c, letter));
+        if (ok) owner[r][c] = who;
+        return ok;
     }
-    bool step_ai() override { return engine->step_ai(); }
-
+    
+    bool step_ai() override {
+        int who = current_index();
+        int before = board->get_n_moves();
+        bool ok = engine->step_ai();
+        if (ok) {
+            const auto& m = engine->get_board().get_board_matrix();
+            for (int r = 0; r < 3; ++r) for (int c = 0; c < 3; ++c)
+                if (m[r][c] != ' ' && owner[r][c] == -1) owner[r][c] = who;
+        }
+        (void)before;
+        return ok;
+    }
     // typing a letter chooses it
     bool key_char(char c) override {
         if (!std::isalpha(static_cast<unsigned char>(c))) return false;
         letter = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
         return true;
     }
+    
+    char picked_letter() const override { return letter; } 
 
     bool is_over() const override { return engine->get_status() != bgf::GameStatus::IN_PROGRESS; }
     bgf::GameStatus status() const override { return engine->get_status(); }
@@ -57,7 +77,6 @@ public:
     std::string current_name() const override {
         std::string n = engine->get_current_player().get_name();
         if (!dict_ok) n = "[no dic.txt] " + n;
-        if (current_is_human() && !is_over()) n += std::string("  [letter: ") + letter + "]";
         return n;
     }
     bool current_is_human() const override {

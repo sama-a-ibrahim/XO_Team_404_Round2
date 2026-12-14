@@ -124,3 +124,50 @@ static void drawO(G::Graphics& g, float cx, float cy, float r, G::Color c, float
     g.DrawEllipse(&glow, cx - r, cy - r, 2 * r, 2 * r);
     g.DrawEllipse(&p, cx - r, cy - r, 2 * r, 2 * r);
 }
+// S مرسومة بقوس واحد بيتلوى (منحنى Bezier) + توهج
+static void drawS(G::Graphics& g, float cx, float cy, float h, G::Color c, float w) {
+    G::Pen glow(G::Color((BYTE)(c.GetA() * 0.2f), c.GetR(), c.GetG(), c.GetB()), w + 8);
+    G::Pen p(c, w);
+    for (G::Pen* pen : { &glow, &p }) {
+        pen->SetStartCap(G::LineCapRound); pen->SetEndCap(G::LineCapRound);
+        pen->SetLineJoin(G::LineJoinRound);
+        g.DrawBezier(pen,
+            G::PointF(cx + h * 0.85f, cy - h * 0.75f), G::PointF(cx - h * 0.2f, cy - h * 1.5f),
+            G::PointF(cx - h * 1.1f, cy - h * 0.35f), G::PointF(cx, cy));
+        g.DrawBezier(pen,
+            G::PointF(cx, cy), G::PointF(cx + h * 1.1f, cy + h * 0.35f),
+            G::PointF(cx + h * 0.2f, cy + h * 1.5f), G::PointF(cx - h * 0.85f, cy + h * 0.75f));
+    }
+}
+
+// U مرسومة: عمودين + قوس من تحت
+static void drawU(G::Graphics& g, float cx, float cy, float h, G::Color c, float w) {
+    G::Pen glow(G::Color((BYTE)(c.GetA() * 0.2f), c.GetR(), c.GetG(), c.GetB()), w + 8);
+    G::Pen p(c, w);
+    for (G::Pen* pen : { &glow, &p }) {
+        pen->SetStartCap(G::LineCapRound); pen->SetEndCap(G::LineCapRound);
+        pen->SetLineJoin(G::LineJoinRound);
+        float r = h * 0.8f;
+        g.DrawLine(pen, cx - r, cy - h, cx - r, cy + h - r);
+        g.DrawLine(pen, cx + r, cy - h, cx + r, cy + h - r);
+        g.DrawArc(pen, cx - r, cy + h - 2 * r, 2 * r, 2 * r, 0.f, 180.f);
+    }
+}
+static void drawLetter(G::Graphics& g, const std::wstring& s, G::RectF cell, float size, G::Color c) {
+    G::GraphicsPath path;
+    G::StringFormat sf;
+    sf.SetAlignment(G::StringAlignmentCenter);
+    sf.SetLineAlignment(G::StringAlignmentCenter);
+    path.AddString(s.c_str(), -1, g_headFam.get(), G::FontStyleBold, size, cell, &sf);
+
+    // توهج ناعم (نفس أسلوب drawX/drawO)
+    G::Pen glow(G::Color((BYTE)(c.GetA() * 0.2f), c.GetR(), c.GetG(), c.GetB()), 9.f);
+    glow.SetLineJoin(G::LineJoinRound);
+    g.DrawPath(&glow, &path);
+
+    // الحرف نفسه بلون اللاعب
+    G::SolidBrush b(c);
+    g.FillPath(&b, &path);
+    G::Pen edge(c, 2.f); edge.SetLineJoin(G::LineJoinRound);
+    g.DrawPath(&edge, &path);
+}

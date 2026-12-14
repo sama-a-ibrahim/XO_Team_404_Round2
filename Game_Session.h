@@ -33,15 +33,32 @@ public:
     virtual char player_symbol(int index) const = 0;
     virtual int winner_index() const = 0; 
     virtual std::vector<CellPos> highlight() const { return {}; }
+    virtual std::vector<std::vector<CellPos>> highlights() const {
+        auto h = highlight();
+        if (h.size() >= 2)
+            return { h };
+        return {};
+    }
+
+    virtual std::vector<int> pool_numbers(int player) const { return {}; }
+    virtual bool number_used(int n) const { return false; }
+    virtual int  pending_number() const { return 0; }
+    virtual bool set_number(int n) { return false; }
+
+    
+    virtual char picked_letter() const { return 0; }  
     virtual bool cell_visible(int r, int c) const { (void)r; (void)c; return true; }
     virtual bool cell_clickable(int r, int c) const { return cell_text(r, c).empty(); }
     virtual std::vector<CellPos> selected_cells() const { return {}; }
-    virtual bool key_char(char c) { (void)c; return false; }  
+    virtual bool key_char(char c) { (void)c; return false; } 
+    virtual int cell_owner(int r, int c) const { return -1; }
+    
 };
 class CharSession : public GameSession {
     std::shared_ptr<bgf::Board<char>> board;
     std::array<std::shared_ptr<bgf::Player<char>>, 2> players;
     std::unique_ptr<bgf::GameEngine<char>> engine;
+    bool diamond_rule = false;
 
     static std::vector<CellPos> find_line3(const std::vector<std::vector<char>>& m, char s) {
         const int R = static_cast<int>(m.size());
@@ -61,8 +78,10 @@ class CharSession : public GameSession {
         return {};
     }
 public:
-    CharSession(std::shared_ptr<bgf::Board<char>> b, std::array<std::shared_ptr<bgf::Player<char>>, 2> p)
-        : board(std::move(b)), players(std::move(p)), engine(std::make_unique<bgf::GameEngine<char>>(board, players, nullptr)) {}
+    CharSession(std::shared_ptr<bgf::Board<char>> b, std::array<std::shared_ptr<bgf::Player<char>>, 2> p,bool diamond = false)
+        : board(std::move(b)), players(std::move(p)),
+        engine(std::make_unique<bgf::GameEngine<char>>(board, players, nullptr)),
+        diamond_rule(diamond) {}
 
     int rows() const override { return engine->get_board().get_rows(); }
     int cols() const override { return engine->get_board().get_columns(); }
@@ -101,5 +120,44 @@ public:
         bgf::GameStatus s = engine->get_status();
         if (s != bgf::GameStatus::WIN && s != bgf::GameStatus::LOSE) return {};
         return find_line3(engine->get_board().get_display_matrix(), engine->get_current_player().get_symbol());
+    }
+
+    std::vector<std::vector<CellPos>> highlights() const override {
+        bgf::GameStatus st = engine->get_status();
+        if (st != bgf::GameStatus::WIN && st != bgf::GameStatus::LOSE) return {};
+        if (!diamond_rule) {                       // باقي الألعاب: الخط القديم
+            auto h = highlight();
+            if (h.size() >= 2) return { h };
+            return {};
+        }
+        const auto m = engine->get_board().get_display_matrix();
+        char s = engine->get_current_player().get_symbol();
+        const int R = (int)m.size(), C = R ? (int)m[0].size() : 0;
+        const int dirs[4][2] = { {1,0}, {0,1}, {1,1}, {1,-1} };
+
+        // أطول خط متصل لكل اتجاه
+        std::vector<CellPos> best[4];
+        for (int d = 0; d < 4; ++d)
+            for (int r = 0; r < R; ++r)
+                for (int c = 0; c < C; ++c) {
+                    int pr = r - dirs[d][0], pc = c - dirs[d][1];
+                    if (pr >= 0 && pr < R && pc >= 0 && pc < C && m[pr][pc] == s) continue;
+                    std::vector<CellPos> line;
+                    int rr = r, cc = c;
+                    while (rr >= 0 && rr < R && cc >= 0 && cc < C && m[rr][cc] == s) {
+                        line.emplace_back(rr, cc); rr += dirs[d][0]; cc += dirs[d][1];
+                    }
+                    if (line.size() > best[d].size()) best[d] = line;
+                }
+
+        // نختار اتجاه فيه خط 3+ واتجاه مختلف فيه خط 4+
+        for (int i = 0; i < 4; ++i) {
+            if (best[i].size() < 3) continue;
+            for (int j = 0; j < 4; ++j) {
+                if (i == j || best[j].size() < 4) continue;
+                return { best[i], best[j] };
+            }
+        }
+        return {};
     }
 };

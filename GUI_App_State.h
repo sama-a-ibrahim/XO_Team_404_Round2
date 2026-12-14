@@ -8,9 +8,10 @@ enum class Screen { Welcome, Menu, Setup, Game, Settings };
 enum : int {
     ID_NONE = -1,
     BTN_PLAY = 1, BTN_SETTINGS, BTN_BACK, BTN_START, BTN_RESTART, BTN_MENU,
-    BTN_THEME0, BTN_THEME1, BTN_THEME2, BTN_THEME3, BTN_THEME4, BTN_THEME5, BTN_SOUND, BTN_INTRO_GO, BTN_INTRO_CLOSE, BTN_SYM_X, BTN_SYM_O,
+    BTN_THEME0, BTN_THEME1, BTN_THEME2, BTN_THEME3, BTN_THEME4, BTN_THEME5, BTN_SOUND, BTN_INTRO_GO, BTN_INTRO_CLOSE, BTN_SYM_X, BTN_SYM_O, BTN_DICT, BTN_DICT_CLOSE,
     SEG_BASE = 100,   // + player*10 + type
     CARD_BASE = 200,  // + game index
+    NUM_BASE = 400,
     CELL_BASE = 1000  // + row*cols + col
 };
 struct Hit { G::RectF r; int id; };   // مستطيل قابل للضغط + رقمه
@@ -33,6 +34,9 @@ struct App {
     bool scored = false;                   // السكور اتحسب للجولة دي؟
     bool sound = true;                     // الصوت شغال؟ (هنتحكم فيه من Settings)
     int hover = ID_NONE;          // العنصر اللي الماوس فوقه
+    bool dictOpen = false;          // نافذة الكلمات مفتوحة؟
+    int dictScroll = 0;             // السكرول (بالصفوف)
+    std::wstring dictFilter;        // فلتر الكتابة
     std::vector<Hit> hits;        // كل العناصر القابلة للضغط في الشاشة الحالية
 };
 static App A;
