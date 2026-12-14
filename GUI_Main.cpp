@@ -189,8 +189,6 @@ static void paintAll(HWND hwnd, HDC hdc) {
         g.TranslateTransform(A.offX, A.offY);
         g.ScaleTransform(A.scale, A.scale);
 
-        G::Pen frame(C(t.accent, 120), 2.f);
-        g.DrawRectangle(&frame, 0.f, 0.f, VW, VH);
         G::FontFamily fam(L"Segoe UI");
         G::Font f(&fam, 40, G::FontStyleBold, G::UnitPixel);
         G::StringFormat sf;
@@ -218,6 +216,7 @@ static void paintAll(HWND hwnd, HDC hdc) {
     DeleteDC(mem);
 }
 static const UINT_PTR TIMER_AI = 1;
+static const UINT_PTR TIMER_ANIM = 2;
 static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     switch (msg) {
     case WM_ERASEBKGND:
@@ -238,10 +237,14 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             SendMessageW(A.edit[i], EM_SETLIMITTEXT, 20, 0);   // أقصى طول للاسم 20 حرف
         }
         refreshEditBrush();
-        SetTimer(hwnd, TIMER_AI, 450, nullptr);   // كل 450ms نشوف لو الدور على كمبيوتر
+        SetTimer(hwnd, TIMER_AI, 450, nullptr); 
+        SetTimer(hwnd, TIMER_ANIM, 40, nullptr);
         return 0;
 
     case WM_TIMER:                             // الكمبيوتر (AI / Random) بيلعب هنا
+        if (wp == TIMER_ANIM && A.screen == Screen::Welcome)
+            InvalidateRect(hwnd, nullptr, FALSE);
+    
         if (wp == TIMER_AI && A.screen == Screen::Game && A.session && !A.session->is_over() &&
             !A.session->current_is_human()) {
             if (A.session->step_ai()) { beep(false); afterMove(); }
@@ -339,6 +342,7 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
 
 
     case WM_DESTROY:
+        KillTimer(hwnd, TIMER_ANIM);
         KillTimer(hwnd, TIMER_AI);
         PostQuitMessage(0);
         if (A.editFont) DeleteObject(A.editFont);
@@ -389,6 +393,7 @@ int WINAPI WinMain(HINSTANCE hInst, HINSTANCE, LPSTR, int nShow) {
     g_fonts.clear();          // لازم نمسح الخطوط قبل ما نقفل GDI+
     g_bodyFam.reset();
     g_headFam.reset();
+    for (auto& logo : g_logos) logo.reset();
     G::GdiplusShutdown(token);
     return 0;
 }

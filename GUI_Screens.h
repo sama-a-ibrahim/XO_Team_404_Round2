@@ -5,6 +5,8 @@
 #include <cctype>
 #include <fstream>
 #include <set>
+#include <memory>
+#include <string>
 
 // سهم > (شيفرون) 
 static void drawChevron(G::Graphics& g, float cx, float cy, float h, G::Color c, float w) {
@@ -27,17 +29,207 @@ static void drawGear(G::Graphics& g, float cx, float cy, float r, G::Color c, fl
         g.DrawLine(&p, x1, y1, x2, y2);
     }
 }
+
+// نجمة براقة رباعية
+static void sparkle4(G::Graphics& g, float x, float y, float r, G::Color c) {
+    G::Pen p(c, 1.8f); p.SetStartCap(G::LineCapRound); p.SetEndCap(G::LineCapRound);
+    g.DrawLine(&p, x - r, y, x + r, y);
+    g.DrawLine(&p, x, y - r, x, y + r);
+    G::Pen q(G::Color((BYTE)(c.GetA() * 0.5f), c.GetR(), c.GetG(), c.GetB()), 1.2f);
+    g.DrawLine(&q, x - r * 0.45f, y - r * 0.45f, x + r * 0.45f, y + r * 0.45f);
+    g.DrawLine(&q, x - r * 0.45f, y + r * 0.45f, x + r * 0.45f, y - r * 0.45f);
+}
+
+// علامة # (شبكة صغيرة)
+static void hashMark(G::Graphics& g, float cx, float cy, float s, G::Color c) {
+    G::Pen p(c, 2.4f); p.SetStartCap(G::LineCapRound); p.SetEndCap(G::LineCapRound);
+    float a = s * 0.18f, b = s * 0.5f;
+    g.DrawLine(&p, cx - a, cy - b, cx - a, cy + b);
+    g.DrawLine(&p, cx + a, cy - b, cx + a, cy + b);
+    g.DrawLine(&p, cx - b, cy - a, cx + b, cy - a);
+    g.DrawLine(&p, cx - b, cy + a, cx + b, cy + a);
+}
+
+// كوكب: دايرة بحلقة مائلة
+static void ringO(G::Graphics& g, float cx, float cy, float r, G::Color c, float w) {
+    G::Pen p(c, w); g.DrawEllipse(&p, cx - r, cy - r, 2 * r, 2 * r);
+    G::GraphicsState st = g.Save();
+    g.TranslateTransform(cx, cy); g.RotateTransform(-22);
+    G::Pen o(G::Color((BYTE)(c.GetA() * 0.7f), c.GetR(), c.GetG(), c.GetB()), 1.6f);
+    g.DrawEllipse(&o, -r * 1.7f, -r * 0.45f, r * 3.4f, r * 0.9f);
+    g.Restore(st);
+}
+
+// نجمة رباعية مليانة
+static void diamondStar(G::Graphics& g, float x, float y, float r, G::Color c) {
+    float k = r * 0.18f;
+    G::GraphicsPath p;
+    p.AddBezier(x, y - r, x + k, y - k, x + k, y - k, x + r, y);
+    p.AddBezier(x + r, y, x + k, y + k, x + k, y + k, x, y + r);
+    p.AddBezier(x, y + r, x - k, y + k, x - k, y + k, x - r, y);
+    p.AddBezier(x - r, y, x - k, y - k, x - k, y - k, x, y - r);
+    p.CloseFigure();
+    G::SolidBrush b(c);
+    g.FillPath(&b, &p);
+}
+
+// موجة في ركن الشاشة. sx و sy بيعكسوا الشكل حسب الركن
+static void waveCorner(G::Graphics& g, float x, float y, float sx, float sy,
+                       const G::PointF* p, unsigned col) {
+    G::GraphicsState st = g.Save();
+    g.TranslateTransform(x, y);
+    g.ScaleTransform(sx, sy);
+
+    G::GraphicsPath area;
+    area.AddBeziers(p, 7);
+    area.AddLine(p[6], G::PointF(0, 0));
+    area.AddLine(G::PointF(0, 0), p[0]);
+    area.CloseFigure();
+
+    G::SolidBrush outer(C(col, 30));
+    g.FillPath(&outer, &area);
+
+    G::GraphicsState inner = g.Save();
+    g.ScaleTransform(0.65f, 0.65f);
+    G::SolidBrush in(C(col, 35));
+    g.FillPath(&in, &area);
+    g.Restore(inner);
+
+    // خط منور: عريض وشفاف، وبعدين رفيع وواضح
+    G::Pen glow1(C(col, 25), 14.f), glow2(C(col, 55), 7.f), line(C(col, 220), 2.2f);
+    g.DrawBeziers(&glow1, p, 7);
+    g.DrawBeziers(&glow2, p, 7);
+    g.DrawBeziers(&line, p, 7);
+
+    g.Restore(st);
+}
+
+// لوحة XO صغيرة مايلة. marks: 9 خانات ('X' أو 'O' أو '.')
+static void miniBoard(G::Graphics& g, float cx, float cy, float angle, const char* marks) {
+    const Theme& t = TH();
+    G::GraphicsState st = g.Save();
+    g.TranslateTransform(cx, cy);
+    g.RotateTransform(angle);
+
+    G::Pen p(C(t.accent2, 190), 3.f);
+    p.SetStartCap(G::LineCapRound); p.SetEndCap(G::LineCapRound);
+    g.DrawLine(&p, -16.f, -46.f, -16.f, 46.f);
+    g.DrawLine(&p,  16.f, -46.f,  16.f, 46.f);
+    g.DrawLine(&p, -46.f, -16.f, 46.f, -16.f);
+    g.DrawLine(&p, -46.f,  16.f, 46.f,  16.f);
+
+    for (int i = 0; i < 9; ++i) {
+        float x = (i % 3 - 1) * 32.f, y = (i / 3 - 1) * 32.f;
+        if (marks[i] == 'X')      drawX(g, x, y, 7, C(t.accent), 4);
+        else if (marks[i] == 'O') drawO(g, x, y, 8, C(t.xc), 3);
+    }
+    g.Restore(st);
+}
+
+static void drawLiveDecor(G::Graphics& g) {
+    const Theme& t = TH();
+    float tm = GetTickCount64() / 1000.f;
+
+    // حدود الشاشة الحقيقية (أعرض من 1100x680 لما الويندو تكبر)
+    G::RectF v;
+    g.GetVisibleClipBounds(&v);
+    float L = v.X, T = v.Y, R = v.X + v.Width, B = v.Y + v.Height;
+
+    // ---- الموجات ----
+    static const G::PointF tl[7] = { {316,0}, {300,40}, {265,60}, {210,62}, {120,66}, {125,165}, {0,162} };
+    static const G::PointF tr[7] = { {310,0}, {270,80}, {220,70}, {170,80}, {80,95},  {120,245}, {0,245} };
+    static const G::PointF bl[7] = { {0,245}, {130,245}, {90,90}, {215,80}, {300,74}, {335,50},  {345,0} };
+    static const G::PointF br[7] = { {320,0}, {285,75},  {220,80}, {165,85}, {60,100}, {100,250}, {0,250} };
+
+    waveCorner(g, L, T,  1,  1, tl, t.xc);
+    waveCorner(g, R, T, -1,  1, tr, t.accent2);
+    waveCorner(g, L, B,  1, -1, bl, t.accent2);
+    waveCorner(g, R, B, -1, -1, br, t.accent);
+
+    // ---- اللوحات الصغيرة ----
+    float bob = std::sin(tm * 0.9f) * 6.f;
+    miniBoard(g, 80,   328 + bob, -15.f, "X...O.X..");
+    miniBoard(g, 1024, 307 - bob,  15.f, "O.X.O...O");
+
+    // ---- X و O الطايرين ----
+    // من غير static عشان الألوان تتغير مع الثيم
+    struct Item { bool isX; float x, y, s, ph; unsigned col; };
+    const Item items[] = {
+        { true,  205, 160, 20, 0.0f, t.xc },
+        { false, 900, 176, 18, 1.3f, t.hot2 },
+        { true,  960, 471, 12, 2.1f, t.accent },
+        { false, 150, 521, 12, 0.7f, t.accent2 },
+    };
+    for (const auto& it : items) {
+        float x = it.x + std::sin(tm * 0.8f + it.ph) * 5.f;
+        float y = it.y + std::cos(tm * 0.7f + it.ph) * 7.f;
+        if (it.isX) drawX(g, x, y, it.s, C(it.col), it.s * 0.7f);
+        else        drawO(g, x, y, it.s, C(it.col), it.s * 0.7f);
+    }
+
+    // ---- النجوم ----
+    struct Star { float x, y, r; unsigned col; };
+    const Star stars[] = {
+        { 71, 200, 9, t.accent },  { 72, 480, 17, t.muted },
+        { 1026, 144, 17, t.muted }, { 1048, 475, 9, t.accent2 },
+    };
+    for (const auto& s : stars) {
+        float k = 0.85f + 0.15f * std::sin(tm * 2.f + s.x);
+        diamondStar(g, s.x, s.y, s.r * k, C(s.col, 190));
+    }
+
+    // ---- النقط الصغيرة ----
+    static const float dots[][2] = {
+        {70,125}, {185,429}, {298,630}, {943,243}, {1067,199},
+        {1029,551}, {837,59}, {1147,395}, {-23,318}, {5,385}
+    };
+    G::SolidBrush dot(C(t.muted, 120));
+    for (const auto& d : dots)
+        g.FillEllipse(&dot, d[0] - 2.5f, d[1] - 2.5f, 5.f, 5.f);
+}
+
+// صورة اللوجو لكل ثيم
+static std::unique_ptr<G::Image> g_logos[6];
+
+static G::Image* themeLogo() {
+    static bool tried[6] = {};
+    int i = A.themeIdx;
+    if (!tried[i]) {                       // نحمّل كل صورة مرة واحدة بس
+        tried[i] = true;
+        std::wstring name = L"XO_logo" + std::to_wstring(i) + L".png";
+        for (const wchar_t* dir : { L"", L"../" }) {
+            std::wstring path = dir + name;
+            auto img = std::make_unique<G::Image>(path.c_str());
+            if (img->GetLastStatus() == G::Ok) {
+                g_logos[i] = std::move(img);
+                break;
+            }
+        }
+    }
+    return g_logos[i].get();
+}
+
+static void drawThemeLogo(G::Graphics& g) {
+    G::Image* img = themeLogo();
+    if (!img) {                            // لو الصورة مش موجودة
+        drawLogo(g, 550, 175, 1.1f);
+        return;
+    }
+    float iw = (float)img->GetWidth(), ih = (float)img->GetHeight();
+    float k = min(400.f / iw, 270.f / ih); // نحافظ على نسبة الصورة
+    float w = iw * k, h = ih * k;
+
+    G::GraphicsState st = g.Save();
+    g.SetInterpolationMode(G::InterpolationModeHighQualityBicubic);
+    g.DrawImage(img, G::RectF(550 - w / 2, 165 - h / 2, w, h));
+    g.Restore(st);
+}
 // شاشة الترحيب
 static void drawWelcome(G::Graphics& g) {
     const Theme& t = TH();
 
-    // علامات X وO ديكور في الخلفية
-    drawX(g, 205, 160, 20, C(t.xc, 230), 14);
-    drawO(g, 900, 175, 18, C(t.hot2, 230), 13);
-    drawX(g, 960, 470, 11, C(t.accent, 220), 8);
-    drawO(g, 150, 520, 12, C(t.accent2, 230), 8);
-
-    drawLogo(g, 550, 175, 1.1f);
+    drawLiveDecor(g); 
+    drawThemeLogo(g);
     spacedText(g, L"BOARD GAMES ", 22, false, C(t.text), 492, 292, 7.f);
     spacedText(g, L"HUB", 22, true, C(t.accent2), 668, 292, 7.f);
     text(g, L"Your favourite games, all in one place.", 16, false, C(t.muted), G::RectF(300, 318, 500, 28));
