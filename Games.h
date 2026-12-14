@@ -10,6 +10,7 @@
 #include "5x5_GUI.h"
 #include "Word_GUI.h"
 #include "Infinity_GUI.h"
+#include"Diamond_GUI.h"
 #include <functional>
 #include <memory>
 #include <string>
@@ -60,7 +61,7 @@ inline const std::vector<GameInfo>& all_games() {
         
         { "Diamond Tic-Tac-Toe", "Same game, shinier board",
           "A diamond-shaped board with fresh angles. Shine bright!",
-          Icon::Diamond, true, nullptr },
+          Icon::Diamond, true, create_diamond},
 
         { "4x4 Tic-Tac-Toe", "Bigger board, bigger plans",
           "More room, more moves, more trouble.",
