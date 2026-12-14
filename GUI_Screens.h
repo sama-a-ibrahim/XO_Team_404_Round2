@@ -187,8 +187,18 @@ static void symbolButton(G::Graphics& g, int id, G::RectF r, bool isX, bool sele
     if (selected) { glowRR(g, r, 12, C(t.accent, 150), 2); strokeRR(g, r, 12, C(t.accent, 255), 2.f); }
     else strokeRR(g, r, 12, C(t.line, hv ? 220 : 120), 1.5f);
     float cx = r.X + r.Width / 2, cy = r.Y + r.Height / 2;
-    if (isX) drawX(g, cx, cy, 10, C(t.xc, selected ? 255 : 150), 5);
-    else     drawO(g, cx, cy, 11, C(t.oc, selected ? 255 : 150), 5);
+    bool sus = (all_games()[A.selGame].icon == Icon::SUS);
+    G::Color col = C(isX ? t.xc : t.oc, selected ? 255 : 150);
+
+    if (sus) { if (isX) 
+        drawS(g, cx, cy, 9, col, 5); 
+    else
+        drawU(g, cx, cy, 9, col, 5); }
+
+    else if (isX) 
+        drawX(g, cx, cy, 10, col, 5);
+    else          
+        drawO(g, cx, cy, 11, col, 5);
 }
 
 static void drawSetup(G::Graphics& g) {
@@ -206,11 +216,24 @@ static void drawSetup(G::Graphics& g) {
         G::RectF c(x, CARD_Y, 360, xo ? 350.f : 262.f);
         card(g, c, 20, false);
         text(g, i == 0 ? L"PLAYER 1" : L"PLAYER 2", 13, true, C(t.accent), G::RectF(x + 24, CARD_Y + 20, 150, 24), 0, 1, true);
+
         if (xo) {
-            char sm = (i == 0) ? sym1 : sym2;
-            if (sm == 'X') drawX(g, x + 318, CARD_Y + 32, 10, C(t.xc), 6);
-            else           drawO(g, x + 318, CARD_Y + 32, 10, C(t.oc), 6);
+        char sm = (i == 0) ? sym1 : sym2;
+        
+        bool susG = (gi.icon == Icon::SUS);
+        if (sm == 'X') {
+            if (susG)
+                drawS(g, x + 318, CARD_Y + 32, 9, C(t.xc), 6);
+            else
+                drawX(g, x + 318, CARD_Y + 32, 10, C(t.xc), 6);
         }
+        else {
+            if (susG)
+                drawU(g, x + 318, CARD_Y + 32, 9, C(t.oc), 6);
+            else 
+                drawO(g, x + 318, CARD_Y + 32, 10, C(t.oc), 6);
+        }
+    }
 
         text(g, L"Name", 13, true, C(t.muted), G::RectF(x + 24, CARD_Y + 62, 200, 22), 0, 1);
         G::RectF field(x + 24, CARD_Y + 92, 312, 46);
@@ -225,12 +248,17 @@ static void drawSetup(G::Graphics& g) {
                 text(g, L"Choose your symbol", 13, true, C(t.muted), G::RectF(x + 24, CARD_Y + 256, 250, 22), 0, 1);
                 symbolButton(g, BTN_SYM_X, G::RectF(x + 24, CARD_Y + 284, 150, 46), true,  sym1 == 'X');
                 symbolButton(g, BTN_SYM_O, G::RectF(x + 186, CARD_Y + 284, 150, 46), false, sym1 == 'O');
-            } else {
+            }
+            else {
                 text(g, L"Symbol", 13, true, C(t.muted), G::RectF(x + 24, CARD_Y + 256, 250, 22), 0, 1);
                 G::RectF box(x + 24, CARD_Y + 284, 312, 46);
                 G::SolidBrush bb(C(t.field, 150)); fillRR(g, box, 12, &bb);
                 strokeRR(g, box, 12, C(t.line, 90), 1.5f);
-                text(g, std::wstring(L"Plays ") + (wchar_t)sym2 + L" (automatic)", 14, true, C(t.muted), box);
+
+                bool susG2 = (gi.icon == Icon::SUS);
+                wchar_t shown = susG2 ? (sym2 == 'X' ? L'S' : L'U') : (wchar_t)sym2;
+
+                text(g, std::wstring(L"Plays ") + shown + L" (automatic)", 14, true, C(t.muted), box);
             }
         }
     }
@@ -298,8 +326,11 @@ static void scoreCard(G::Graphics& g, int idx, G::RectF r) {
 
     std::wstring nm = W(A.ps[idx].name);
     if (xo) nm += L"  (" + std::wstring(1, (wchar_t)s.player_symbol(idx)) + L")";
-    G::Color nc = xo ? C(t.text) : (idx == 0 ? C(t.xc) : C(t.oc));
-    text(g, nm, 15, true, nc, G::RectF(r.X + 8, r.Y + 12, r.Width - 16, 26));    
+    bool sus = (all_games()[A.selGame].icon == Icon::SUS);
+    G::Color nc = C(t.text);
+    if (sus) nc = (s.player_symbol(idx) == 'S') ? C(t.xc) : C(t.oc);
+    else if (!xo) nc = (idx == 0 ? C(t.xc) : C(t.oc));
+    text(g, nm, 15, true, nc, G::RectF(r.X + 8, r.Y + 12, r.Width - 16, 26));
     text(g, std::to_wstring(A.score[idx]), 58, true, C(t.text), G::RectF(r.X, r.Y + 42, r.Width, 66), 1, 1, true);
 
     std::wstring tag = (A.ps[idx].type == bgf::PlayerType::HUMAN) ? L"HUMAN"
@@ -328,6 +359,7 @@ static void drawGame(G::Graphics& g) {
     glowRR(g, b, 24, C(t.accent2, 160), 3);
     gradRR(g, b, 24, C(t.accent2, 70), C(t.field, 240));
     strokeRR(g, b, 24, C(t.line, 200), 1.5f);
+    
 
     // مقاس الخانة بيتحسب من عدد الصفوف والأعمدة، فنفس الكود يرسم 3x3 و4x4 و5x5
     int R = s.rows(), Cc = s.cols(), n = max(R, Cc);
@@ -351,18 +383,21 @@ static void drawGame(G::Graphics& g) {
             G::SolidBrush cb(C(0xFFFFFF, hv ? 30 : 10)); fillRR(g, cr, 14, &cb);
             strokeRR(g, cr, 14, hv ? C(t.accent, 230) : C(t.line, 90), hv ? 2.f : 1.f);
             float mcx = cr.X + cs / 2, mcy = cr.Y + cs / 2;
+
+            bool sus = (gi.icon == Icon::SUS);
+
             if (xo && txt == "X") drawX(g, mcx, mcy, cs * 0.26f, C(t.xc), cs * 0.085f);
             else if (xo && txt == "O") drawO(g, mcx, mcy, cs * 0.28f, C(t.oc), cs * 0.085f);
-
+            else if (sus && txt == "S") drawS(g, mcx, mcy, cs * 0.24f, C(t.xc), cs * 0.085f);
+            else if (sus && txt == "U") drawU(g, mcx, mcy, cs * 0.24f, C(t.oc), cs * 0.085f);
             else if (!txt.empty()) {
                 if (!xo) {
                     int ow = s.cell_owner(r, c);
                     drawLetter(g, W(txt), cr, cs * 0.62f, (ow == 1) ? C(t.oc) : C(t.xc));
-                }
-                else {
+                } else {
                     text(g, W(txt), cs * 0.5f, true, C(t.text), cr, 1, 1, true);
                 }
-            }      
+            }
         }
 
         for (auto& sc : s.selected_cells()) {
