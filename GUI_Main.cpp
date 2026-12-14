@@ -1,5 +1,10 @@
 #include "GUI_Screens.h"
 
+#include <mmsystem.h>
+#include <vector>
+#include <cmath>
+#pragma comment(lib, "winmm.lib")
+
 #define IDI_APPICON 101
 
 static int hitTest(float px, float py) {
@@ -11,8 +16,52 @@ static int hitTest(float px, float py) {
 // ============================================================================
 //  منطق الجولة والسكور
 
-static void beep(bool win) { if (A.sound) MessageBeep(win ? MB_ICONASTERISK : MB_OK); }
+// بتبني ملف WAV صغير في الذاكرة مرة واحدة بس (نغمات صاعدة كأنها فانفير)
+static const std::vector<unsigned char>& winSoundWav() {
+    static std::vector<unsigned char> wav;
+    if (!wav.empty()) return wav;
 
+    const int SR = 22050;
+    struct Note { double freq; int ms; };
+    const Note notes[] = {
+        {523.25, 110}, {659.25, 110}, {783.99, 110},
+        {1046.50, 110}, {783.99, 90}, {1046.50, 450}
+    };
+
+    std::vector<short> pcm;
+    for (const Note& n : notes) {
+        int len = SR * n.ms / 1000;
+        for (int i = 0; i < len; ++i) {
+            double t = (double)i / SR;
+            double attack = (i < 110) ? i / 110.0 : 1.0;           // بداية ناعمة
+            double decay  = std::pow(1.0 - (double)i / len, 0.7);   // نهاية بتخفت
+            double s = std::sin(2 * 3.14159265358979 * n.freq * t)
+                     + 0.35 * std::sin(2 * 3.14159265358979 * n.freq * 2 * t);  // هارمونك للتحلية
+            pcm.push_back((short)(s * attack * decay * 9000));
+        }
+    }
+
+    auto put32 = [&](unsigned v) { for (int i = 0; i < 4; ++i) wav.push_back((v >> (8 * i)) & 255); };
+    auto put16 = [&](unsigned v) { for (int i = 0; i < 2; ++i) wav.push_back((v >> (8 * i)) & 255); };
+    auto putS  = [&](const char* s) { for (int i = 0; i < 4; ++i) wav.push_back((unsigned char)s[i]); };
+
+    unsigned dataBytes = (unsigned)pcm.size() * 2;
+    putS("RIFF"); put32(36 + dataBytes); putS("WAVE");
+    putS("fmt "); put32(16); put16(1); put16(1); put32(SR); put32(SR * 2); put16(2); put16(16);
+    putS("data"); put32(dataBytes);
+    for (short s : pcm) put16((unsigned short)s);
+    return wav;
+}
+
+static void beep(bool win) {
+    if (!A.sound) return;
+    if (win) PlaySoundW(L"win.wav", nullptr, SND_FILENAME | SND_ASYNC | SND_NODEFAULT);
+    else     MessageBeep(MB_OK);
+}
+static void loseSound() {
+    if (!A.sound) return;
+    PlaySoundW(L"lose.wav", nullptr, SND_FILENAME | SND_ASYNC | SND_NODEFAULT);
+}
 // بتبني لعبة جديدة من اختيارات الإعداد (بتنادي دالة الإنشاء بتاعة اللعبة من Games.h)
 static void startRound() {
     const GameInfo& gi = all_games()[A.selGame];
@@ -22,14 +71,25 @@ static void startRound() {
 
 // بتتنادى بعد كل حركة: لو اللعبة خلصت نحسب السكور مرة واحدة بس
 static void afterMove() {
-    if (A.session && A.session->is_over() && !A.scored) {
+    if (!A.session) return;
+    if (A.session->is_over() && !A.scored) {
         A.scored = true;
         int w = A.session->winner_index();
-        if (w < 0) A.draws++; else A.score[w]++;
-        beep(true);
+        if (w < 0) {
+            A.draws++;
+            beep(false);                                   // تعادل
+        } else {
+            A.score[w]++;
+            bool anyHuman = A.ps[0].type == bgf::PlayerType::HUMAN ||
+                            A.ps[1].type == bgf::PlayerType::HUMAN;
+            if (A.ps[w].type == bgf::PlayerType::HUMAN) beep(true);   // human كسب: احتفال
+            else if (anyHuman) loseSound();                           // الكمبيوتر كسب: حزين
+            else beep(false);                                         // كمبيوتر ضد كمبيوتر
+        }
+    } else {
+        beep(false);   // حركة عادية
     }
 }
-// بتحط الخانتين مكانهم الصح (حسب التكبير) وتظهرهم في شاشة الإعداد بس
 static void layoutEdits() {
     bool show = (A.screen == Screen::Setup) && !A.introOpen;
     int px = std::max(12, (int)(18 * A.scale));
@@ -133,7 +193,8 @@ static void onClick(HWND hwnd, int id) {
 
             else if (id >= CELL_BASE && A.session) {          // خانة في اللوح
                 int k = id - CELL_BASE, Cc = A.session->cols();
-                if (A.session->human_click(k / Cc, k % Cc)) { beep(false); afterMove(); }
+                if (A.session->human_click(k / Cc, k % Cc))
+                    afterMove();
             }
             break;
     }
@@ -247,7 +308,7 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     
         if (wp == TIMER_AI && A.screen == Screen::Game && A.session && !A.session->is_over() &&
             !A.session->current_is_human()) {
-            if (A.session->step_ai()) { beep(false); afterMove(); }
+            if (A.session->step_ai()) afterMove(); 
             InvalidateRect(hwnd, nullptr, FALSE);
         }
         return 0;

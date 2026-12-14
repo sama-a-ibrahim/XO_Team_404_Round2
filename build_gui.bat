@@ -14,7 +14,7 @@ for %%f in (*.cpp) do (
     echo %%f| findstr /I /B /C:"test_" /C:"run_" /C:"main" /C:"XO-Windows" >nul || set FILES=!FILES! %%f
 )
 
-g++ -std=c++17 !FILES! app.o -o game_gui -mwindows -lgdiplus -lgdi32 -lcomctl32 -lole32 -luuid
+g++ -std=c++17 !FILES! app.o -o game_gui -mwindows -lgdiplus -lgdi32 -lcomctl32 -lole32 -luuid -lwinmm
 if %errorlevel%==0 (
     echo Build OK
     start game_gui.exe
