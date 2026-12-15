@@ -230,8 +230,15 @@ static void drawWelcome(G::Graphics& g) {
 
     drawLiveDecor(g); 
     drawThemeLogo(g);
-    spacedText(g, L"BOARD GAMES ", 22, false, C(t.text), 492, 292, 7.f);
-    spacedText(g, L"HUB", 22, true, C(t.accent2), 668, 292, 7.f);
+    spacedText(g, L"THINK INSIDE THE B", 20, false, C(t.text), 534, 292, 6.f);
+    spacedText(g, L"O", 30, true, C(t.oc, 40), 695, 292, 6.f);
+    spacedText(g, L"O", 26, true, C(t.oc, 70), 695, 292, 6.f);
+    spacedText(g, L"X", 30, true, C(t.xc, 40), 713, 292, 6.f);
+    spacedText(g, L"X", 26, true, C(t.xc, 70), 713, 292, 6.f);
+
+    spacedText(g, L"O", 23, true, C(t.oc), 695, 292, 6.f);
+    spacedText(g, L"X", 23, true, C(t.xc), 713, 292, 6.f); 
+       
     text(g, L"Your favourite games, all in one place.", 16, false, C(t.muted), G::RectF(300, 318, 500, 28));
 
     G::RectF play(380, 385, 340, 64);
@@ -247,7 +254,7 @@ static void drawWelcome(G::Graphics& g) {
     // ترس قبل النص
     drawGear(g, sett.X + 112, sett.Y + 28, 11, C(TH().accent), 2.2f);
     
-    spacedText(g, L"PLAY. THINK. WIN.", 12, false, C(t.muted), 550, 640, 5.f);
+    spacedText(g, L"CTRL + WIN", 12, false, C(t.muted), 550, 640, 5.f);
 }
 
 // منيو الألعاب

@@ -5,6 +5,21 @@
 #include <cmath>
 #pragma comment(lib, "winmm.lib")
 
+#include <dwmapi.h>
+
+#ifndef DWMWA_USE_IMMERSIVE_DARK_MODE
+#define DWMWA_USE_IMMERSIVE_DARK_MODE 20
+#endif
+#ifndef DWMWA_BORDER_COLOR
+#define DWMWA_BORDER_COLOR 34
+#endif
+#ifndef DWMWA_CAPTION_COLOR
+#define DWMWA_CAPTION_COLOR 35
+#endif
+#ifndef DWMWA_TEXT_COLOR
+#define DWMWA_TEXT_COLOR 36
+#endif
+
 #define IDI_APPICON 101
 
 static int hitTest(float px, float py) {
@@ -114,6 +129,17 @@ static void refreshEditBrush() {
     A.editBrush = CreateSolidBrush(themeRGB(TH().field));
 }
 
+// بتلوّن شريط العنوان حسب الثيم الحالي (ويندوز 11)
+static void applyTitleBar(HWND hwnd) {
+    COLORREF cap = themeRGB(TH().bg1);
+    COLORREF txt = themeRGB(TH().text);
+    BOOL dark = (A.themeIdx == 4) ? FALSE : TRUE;     // Swell Club هو الثيم الفاتح
+    DwmSetWindowAttribute(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE, &dark, sizeof(dark));
+    DwmSetWindowAttribute(hwnd, DWMWA_CAPTION_COLOR, &cap, sizeof(cap));
+    DwmSetWindowAttribute(hwnd, DWMWA_BORDER_COLOR, &cap, sizeof(cap));
+    DwmSetWindowAttribute(hwnd, DWMWA_TEXT_COLOR, &txt, sizeof(txt));
+}
+
 // بتجهّز شاشة الإعداد بقيم افتراضية لما نفتحها
 static void enterSetup() {
     const GameInfo& gi = all_games()[A.selGame];
@@ -165,6 +191,7 @@ static void onClick(HWND hwnd, int id) {
     case BTN_THEME0: case BTN_THEME1: case BTN_THEME2: case BTN_THEME3: case BTN_THEME4: case BTN_THEME5:   // تبديل الثيم
         A.themeIdx = id - BTN_THEME0;
         refreshEditBrush();                         // لون خانة الاسم يتبع الثيم
+        applyTitleBar(hwnd);
         break;
     case BTN_SOUND:       A.sound = !A.sound;          break;   // تشغيل/إيقاف الصوت
 
@@ -437,10 +464,11 @@ int WINAPI WinMain(HINSTANCE hInst, HINSTANCE, LPSTR, int nShow) {
 
     RECT r = { 0, 0, 1100, 680 };
     AdjustWindowRect(&r, WS_OVERLAPPEDWINDOW, FALSE);
-    HWND hwnd = CreateWindowExW(0, L"XOHubWindow", L"XO Board Games Hub",
+    HWND hwnd = CreateWindowExW(0, L"XOHubWindow", L"Think Inside the B\U0001D5E2\U0001D5EB",
                                 WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN,
                                 CW_USEDEFAULT, CW_USEDEFAULT, r.right - r.left, r.bottom - r.top,
                                 nullptr, nullptr, hInst, nullptr);
+    applyTitleBar(hwnd);
     ShowWindow(hwnd, nShow);
     UpdateWindow(hwnd);
 
