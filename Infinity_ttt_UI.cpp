@@ -1,6 +1,7 @@
 #include "Infinity_ttt_UI.h"
 #include "Infinity_ttt_AI.h"
 #include <cctype>
+#include <limits>
 
 using namespace bgf;
 

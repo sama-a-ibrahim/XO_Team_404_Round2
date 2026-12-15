@@ -1,3 +1,4 @@
+
 #include <iostream>
 #include <string>
 #include <limits>
@@ -5,6 +6,7 @@
 #include "BoardGame_Framework.h"
 #include "XO_Game.h"
 #include "SUS_Game.h"
+#include "FourInARow.h"
 #include "Misere_ttt.h"
 #include "Diamond_ttt.h"
 #include "Numerical_ttt.h"
@@ -17,6 +19,8 @@
 #include "Word_UI.h"
 #include"FourXFour_ttt.h"
 #include"Pyramid_ttt.h"
+#include "Infinity_ttt.h"   
+#include "Infinity_ttt_UI.h"
 
 using namespace std;
 
@@ -63,6 +67,15 @@ void play_sus() {
                         "): " + std::to_string(board->get_p1_score()) +
                         " | Player 2 (" + std::string(1, board->get_p2_letter()) +
                         "): " + std::to_string(board->get_p2_score()));
+}
+
+void play_four_in_a_row() {
+    auto ui = make_shared<four_in_a_row::FourInARowConsoleUI>();
+    auto board = make_shared<four_in_a_row::FourInARowBoard>();
+    auto players = ui->setup_players();
+
+    bgf::GameEngine<char> game(board, players, ui);
+    game.run();
 }
 
 void play_misere_tic_tac_toe() {
@@ -138,6 +151,15 @@ void play_pyramid() {
     game.run();
 }
 
+void play_infinity() {
+    auto ui = make_shared<infinity_ttt::InfinityConsoleUI>();
+    auto board = make_shared<infinity_ttt::InfinityBoard>();
+    auto players = ui->setup_players();
+
+    bgf::GameEngine<char> game(board, players, ui);
+    game.run();
+}
+
 
 int main() {
     
@@ -177,6 +199,13 @@ int main() {
                 do {
                     play_sus();
                 } 
+                while (ask_play_again());
+                break;
+
+            case 2:
+                do {
+                    play_four_in_a_row();
+                }
                 while (ask_play_again());
                 break;
 
@@ -223,6 +252,13 @@ int main() {
                 do {
                     play_numerical_tic_tac_toe();
                 } 
+                while (ask_play_again());
+                break;
+                
+            case 10:
+                do {
+                    play_infinity();
+                }
                 while (ask_play_again());
                 break;
 
