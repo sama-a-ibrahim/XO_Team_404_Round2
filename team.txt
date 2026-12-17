@@ -1,0 +1,56 @@
+SECTION: S40
+
+ZIP_FILE:      CS213_A3_Part2_S40_20250278_20250292_20250294_20250704.zip
+
+ID1:           20250278
+NAME1:         Saja Ahmed Mohamed
+FILES1:        Numerical Tic_Tac_Toe header file
+               Numerical Tic_Tac_Toe CPP file
+               Numerical Tic_Tac_Toe Console UI documentation
+               4 in Row Tic-Tac-Toe Game File
+               4 in row Tic-Tac-Toe Game  logic Documentation
+               SUS Tic-Tac-Toe Game Files.
+               SUS Tic-Tac-Toe Game Logic documentation.
+               Infinity  Tic-Tac-Toe Smart AI File
+
+
+ID2:           20250292
+NAME2:         Selwan Ayman Mustafa
+FILES2:        UML diagram for the framework and XO classes. 
+               Memory Tic-Tac-Toe header file.
+               Memory Tic-Tac-Toe CPP file.
+               Numerical Tic-Tac-Toe Game Logic documentation.
+               5X5 Tic-Tac-Toe Game Files.
+               5X5 Tic-Tac-Toe Game Logic documentation.
+               Word Tic-Tac-Toe Game Files.
+               Word Tic-Tac-Toe Game Logic documentation.
+               Infinity Tic-Tac-Toe header file.
+               Infinity Tic-Tac-Toe CPP file.
+
+      
+ID3:           20250294
+NAME3:         Sama Ahmed Ibrahim
+FILES3:        Documentation of Game Framework design.
+               Numerical Tic Tac Toe Console UI header file.
+               Numerical Tic Tac Toe Console UI  CPP file.
+               Memory Tic-Tac-Toe Game Logic documentation.
+               Misère Tic Tac Toe Game files.
+               Misère Tic Tac Toe Game Logic documentation.
+               Diamond Tic Tac Toe Game files.
+               Diamond Tic Tac Toe Game Logic documentation.
+               Infinity Tic Tac Toe Game Console UI header file.
+               Infinity Tic Tac Toe Game Console UI CPP file.
+
+ID4:           20250704
+NAME4:         Nada Mohamed Refaat
+FILES4:        Memory Tic-Tac-Toe Console UI header file.
+               Memory Tic-Tac-Toe Console UI CPP file.
+               Numerical Tic-Tac-Toe Console UI documentation.
+               4X4 Tic-Tac-Toe Game Files
+               4X4 Tic-Tac-Toe Game Logic Documentation
+               Pyramids Tic-Tac-Toe Game Files
+               Pyramids Tic-Tac-Toe Game Logic Documentation
+               Infinity Tic-Tac-Toe Documentation
+
+
+GITHUB:        https://github.com/sama-a-ibrahim/XO_Team_404_Round2
